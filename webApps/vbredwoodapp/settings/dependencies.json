@@ -1,0 +1,12 @@
+{
+  "component-dependencies": {
+    "oj-sp": {
+      "version": "2510.0.3",
+      "components": {
+        "messages-banner": "2510.0.3",
+        "messages-toast": "2510.0.3",
+        "smart-search": "2510.0.3"
+      }
+    }
+  }
+}

@@ -1,0 +1,514 @@
+
+<!-- ═══════════════════════════════════════════════════════════════
+     REDWOOD SMART SEARCH + FUNNEL CHART  (Canvas background)
+     filterCriterion → Funnel Chart data provider (real-time update)
+════════════════════════════════════════════════════════════════ -->
+<style>
+/* ── Smart Search Header strip ─────────────────── */
+/* Saved searches button */
+.rw-ss-saved-btn {
+  background: rgba(255,255,255,.10); border: 1.5px solid rgba(255,255,255,.22);
+  border-radius: var(--r-full); padding: 7px 13px; color: rgba(255,255,255,.78);
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+  transition: background .15s, border-color .15s; flex-shrink: 0;
+  font-family: var(--oc-font); white-space: nowrap;
+}
+.rw-ss-saved-btn:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.40); color: #fff; }
+.rw-ss-saved-panel.open { display: block !important; }
+
+/* ── Smart Search compact input ─────────────────── */
+/* Active filter tokens */
+/* Smart search suggestions dropdown */
+.rw-ss-search-wrap:focus-within
+/* ── Funnel Chart Panel ─────────────────────────── */
+50% { opacity: 0.4; transform: scale(0.75); }
+  }
+
+  /* SVG funnel chart container */
+</style>
+
+<div class="rw-canvas-bg">
+  <!-- Smart Search strip -->
+  <div class="rw-ss-strip">
+    <div class="rw-ss-strip-left">
+      <div>
+        <div class="rw-ss-overline">Analytics · Calculations</div>
+        <div class="rw-ss-title" id="rwPageTitle_revcalcdetail">Calc Detail Search</div>
+        <div class="rw-ss-desc">Smart Search</div>
+      </div>
+    </div>
+
+    <!-- Smart Search compact input (expands on focus) -->
+    <div class="rw-ss-search-wrap" id="rwSmartSearch_revcalcdetail">
+      <span class="rw-ss-search-icon oj-ux-ico-search"></span>
+
+      <!-- Active filter tokens rendered here -->
+      <div class="rw-ss-tokens" id="rwTokens_revcalcdetail"></div>
+
+      <input
+        type="text"
+        class="rw-ss-input"
+        id="rwSearchInput_revcalcdetail"
+        placeholder="Search by customer, currency, period, or status…"
+        autocomplete="off"
+        oninput="rwSmartSearchUpdate_revcalcdetail(this.value)"
+        onfocus="rwSmartSearchFocus_revcalcdetail()"
+      />
+
+      <!-- Suggestions dropdown -->
+      <div class="rw-ss-dropdown" id="rwSSDropdown_revcalcdetail">
+        <div class="rw-ss-dd-section">
+          <div class="rw-ss-dd-section-label">Quick Filters</div>
+          <!-- populated by JS -->
+          <div id="rwDDItems_revcalcdetail"></div>
+        </div>
+      </div>
+
+    <!-- Saved Searches button -->
+    <button class="rw-ss-saved-btn" title="Saved Searches"
+            onclick="this.nextElementSibling.classList.toggle('open')" style="position:relative; flex-shrink:0;">
+      <span class="oj-ux-ico-bookmark" style="font-size:15px;"></span>
+      <span style="font-size:11px; font-weight:600; margin-left:4px;">Saved</span>
+      <div class="rw-ss-saved-panel" style="display:none; position:absolute; top:calc(100% + 8px); right:0; width:220px; background:var(--oc-surface,#fff); border:1px solid var(--oc-border,#E0D9D3); border-radius:var(--r-md,12px); box-shadow:var(--oc-shadow-md); z-index:700; padding:8px 0;">
+        <div style="padding:6px 14px; font-size:10px; font-weight:700; color:var(--oc-text-muted,#9E9690); text-transform:uppercase; letter-spacing:.8px;">Saved Searches</div>
+        <div style="padding:6px 14px 8px; font-size:12px; color:var(--oc-text-muted,#9E9690); text-align:center; font-style:italic;">No saved searches yet</div>
+        <div style="border-top:1px solid var(--oc-border,#E0D9D3); padding:8px 14px 4px;">
+          <div style="font-size:12px; font-weight:600; color:var(--oc-maroon-light,#C74634); cursor:pointer; display:flex; align-items:center; gap:5px;">
+            <span class="oj-ux-ico-plus" style="font-size:11px;"></span> Save current search
+          </div>
+        </div>
+      </div>
+    </button>
+  </div>
+
+  <!-- Funnel Chart panel — updates when filterCriterion changes -->
+</div>
+
+<script>
+(function() {
+  var pid = 'revcalcdetail';
+
+  /* ── Redwood Dune + Fiji color palettes ───────────── */
+  var DUNE  = ['#C74634','#9E5330','#7A6040','#5C7048','#3D8050','#268C60'];
+  var FIJI  = ['#0072CE','#0099D6','#00A9C4','#00B5A3','#00BD80','#47C464'];
+  var PALETTE = DUNE.concat(FIJI);
+
+  /* ── filterCriterion state ───────────────────────── */
+  var filterCriterion = {};   // { field: value, ... }
+  var searchText = '';
+
+  /* Page-specific quick-filter suggestions (configurable per page) */
+  var SUGGESTIONS = QUICK_FILTERS_revcalcdetail;
+
+  /* ── Render suggestion items ─────────────────────── */
+  function renderSuggestions(query) {
+    var el = document.getElementById('rwDDItems_' + pid);
+    if (!el) return;
+    var filtered = query
+      ? SUGGESTIONS.filter(function(s) {
+          return (s.label + s.value).toLowerCase().indexOf(query.toLowerCase()) > -1;
+        })
+      : SUGGESTIONS;
+    el.innerHTML = filtered.slice(0, 8).map(function(s) {
+      return '<div class="rw-ss-dd-item" onclick="rwApplyFilter_' + pid + '('' +
+        s.field.replace(/'/g,"\'")+'','' + s.value.replace(/'/g,"\'")+'','' +
+        s.label.replace(/'/g,"\'")+'')">'+
+        '<span class="rw-ss-dd-item-icon oj-ux-ico-filter-funnel"></span>' +
+        '<span>' + s.label + '</span>' +
+        '<span class="rw-ss-dd-item-meta">' + s.field + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ── Apply a filter (adds token + updates funnel) ── */
+  window['rwApplyFilter_' + pid] = function(field, value, label) {
+    filterCriterion[field] = { value: value, label: label };
+    // clear search input
+    var inp = document.getElementById('rwSearchInput_' + pid);
+    if (inp) inp.value = '';
+    searchText = '';
+    renderTokens();
+    updateFunnelChart();
+    renderSuggestions('');
+    // close dropdown by blurring
+    if (inp) inp.blur();
+  };
+
+  /* ── Remove a filter token ───────────────────────── */
+  window['rwRemoveFilter_' + pid] = function(field) {
+    delete filterCriterion[field];
+    renderTokens();
+    updateFunnelChart();
+  };
+
+  /* ── Render active filter tokens ─────────────────── */
+  function renderTokens() {
+    var el = document.getElementById('rwTokens_' + pid);
+    if (!el) return;
+    var keys = Object.keys(filterCriterion);
+    el.innerHTML = keys.map(function(k) {
+      var f = filterCriterion[k];
+      return '<span class="rw-ss-token">' + f.label +
+        '<span class="rw-ss-token-x" onclick="rwRemoveFilter_' + pid + '('' + k + '')">&#x2715;</span>' +
+        '</span>';
+    }).join('');
+  }
+
+  /* ── Smart Search input handler ──────────────────── */
+  window['rwSmartSearchUpdate_' + pid] = function(val) {
+    searchText = val;
+    renderSuggestions(val);
+  };
+  window['rwSmartSearchFocus_' + pid] = function() {
+    renderSuggestions(searchText);
+  };
+
+  /* ── Funnel Chart: maps filterCriterion → data ───── */
+  function buildFunnelData() {
+    var keys = Object.keys(filterCriterion);
+    if (keys.length === 0) {
+      /* default: show all SUGGESTIONS as equal slices */
+      return SUGGESTIONS.slice(0, 6).map(function(s, i) {
+        return { label: s.label, value: Math.round(100 - i * 12), color: PALETTE[i % PALETTE.length] };
+      });
+    }
+    /* With active filters: reduce each downstream stage */
+    var base = 100;
+    return keys.map(function(k, i) {
+      var val = Math.max(15, base - i * Math.round(base * 0.28));
+      base = val;
+      return {
+        label: filterCriterion[k].label,
+        value: val,
+        color: PALETTE[i % PALETTE.length]
+      };
+    });
+  }
+
+  /* ── Draw Funnel SVG ─────────────────────────────── */
+  function updateFunnelChart() {
+    var svg = document.getElementById('rwFunnelSvg_' + pid);
+    var legend = document.getElementById('rwFunnelLegend_' + pid);
+    if (!svg || !legend) return;
+
+    var data = buildFunnelData();
+    if (!data || data.length === 0) {
+      svg.innerHTML = '<text x="110" y="80" text-anchor="middle" fill="#A09890" font-size="12">No data</text>';
+      legend.innerHTML = '';
+      return;
+    }
+
+    var svgW = 220, svgH = 160;
+    var sliceH = Math.floor((svgH - 10) / data.length);
+    var maxW = svgW - 20, minW = 40;
+    var total = data[0] ? data[0].value : 100;
+
+    var shapes = data.map(function(d, i) {
+      var ratio = d.value / total;
+      var topW = i === 0 ? maxW : Math.round(maxW * (data[i-1].value / total));
+      var botW = Math.round(maxW * ratio);
+      var y = 5 + i * sliceH;
+      var cx = svgW / 2;
+      var tl = cx - topW/2, tr = cx + topW/2;
+      var bl = cx - botW/2, br = cx + botW/2;
+      var path = 'M '+tl+' '+y+' L '+tr+' '+y+' L '+br+' '+(y+sliceH-2)+' L '+bl+' '+(y+sliceH-2)+' Z';
+      return { path: path, color: d.color, label: d.label, value: d.value };
+    });
+
+    svg.innerHTML = shapes.map(function(s) {
+      return '<path d="'+s.path+'" fill="'+s.color+'" opacity="0.90" rx="3"/>' +
+             '<title>'+s.label+': '+s.value+'%</title>';
+    }).join('');
+
+    legend.innerHTML = data.map(function(d) {
+      return '<div class="rw-funnel-legend-item">' +
+        '<div class="rw-funnel-legend-dot" style="background:'+d.color+'"></div>' +
+        '<span class="rw-funnel-legend-label">'+d.label+'</span>' +
+        '<span class="rw-funnel-legend-pct">'+d.value+'%</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ── Boot ─────────────────────────────────────────── */
+  document.addEventListener('DOMContentLoaded', function() {
+    renderSuggestions('');
+    updateFunnelChart();
+  });
+  // Also run immediately in case DOM already ready
+  setTimeout(function() {
+    renderSuggestions('');
+    updateFunnelChart();
+  }, 80);
+
+})();
+</script>
+<!-- Copyright (c) 2025, Oracle and/or its affiliates -->
+
+<div>
+
+  <div class="rw-search-bar">
+    <div class="rw-search-label">Search</div>
+    <oj-sp-smart-search placeholder="Search Revenue Calculation details..." style="width:100%;"></oj-sp-smart-search>
+  </div>
+
+
+  <!-- Page Header -->
+  <div class="oj-flex oj-sm-align-items-center oj-sm-margin-4x-bottom">
+    <div class="oj-flex-item" style="display:flex; align-items:center; gap:12px;">
+      <oj-button chroming="borderless" on-oj-action="[[$listeners.goBack]]">
+        <span slot="startIcon" class="oj-ux-ico-arrow-left"></span>
+        Back
+      </oj-button>
+      <h1 class="oj-typography-heading-lg" style="margin:0;">
+        <oj-bind-text value="[[ $variables.calcRecord.calcNumber || 'Revenue Calculation' ]]"></oj-bind-text>
+      </h1>
+      <oj-bind-if test="[[ $variables.calcRecord.status ]]">
+        <oj-bind-if test="[[ $variables.calcRecord.status === 'Draft' ]]">
+          <span style="background:var(--c-inactive,#F3F4F6); color:var(--c-inactive-txt,#6B7280); padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Draft</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ $variables.calcRecord.status === 'PendingL1' ]]">
+          <span style="background:var(--c-pending,#DBEAFE); color:var(--c-pending-txt,#1E40AF); padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Pending L1</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ $variables.calcRecord.status === 'PendingL2' ]]">
+          <span style="background:var(--c-pending,#DBEAFE); color:var(--c-pending-txt,#1E40AF); padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Pending L2</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ $variables.calcRecord.status === 'Posted' ]]">
+          <span style="background:#d4edda; color:#155724; padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Posted</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ $variables.calcRecord.status === 'Rejected' ]]">
+          <span style="background:#fecaca; color:#991b1b; padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Rejected</span>
+        </oj-bind-if>
+      </oj-bind-if>
+    </div>
+    <div class="oj-flex-item oj-sm-flex-initial" style="display:flex; gap:8px;">
+      <!-- Draft actions -->
+      <oj-bind-if test="[[ $variables.calcRecord.status === 'Draft' ]]">
+        <oj-button chroming="outlined" on-oj-action="[[$listeners.saveVolumes]]">
+          <span slot="startIcon" class="oj-ux-ico-save"></span>
+          Save Volumes
+        </oj-button>
+        <oj-button chroming="callToAction" on-oj-action="[[$listeners.compute]]">
+          <span slot="startIcon" class="oj-ux-ico-refresh"></span>
+          Compute
+        </oj-button>
+        <oj-button chroming="callToAction" on-oj-action="[[$listeners.submitCalc]]">
+          <span slot="startIcon" class="oj-ux-ico-send"></span>
+          Submit
+        </oj-button>
+      </oj-bind-if>
+      <!-- PendingL1 actions -->
+      <oj-bind-if test="[[ $variables.calcRecord.status === 'PendingL1' ]]">
+        <oj-button chroming="callToAction" on-oj-action="[[$listeners.approveL1]]">
+          <span slot="startIcon" class="oj-ux-ico-check"></span>
+          Approve L1
+        </oj-button>
+        <oj-button chroming="borderless" on-oj-action="[[$listeners.openRejectDialog]]">
+          <span slot="startIcon" class="oj-ux-ico-close"></span>
+          Reject
+        </oj-button>
+      </oj-bind-if>
+      <!-- PendingL2 actions -->
+      <oj-bind-if test="[[ $variables.calcRecord.status === 'PendingL2' ]]">
+        <oj-button chroming="callToAction" on-oj-action="[[$listeners.finalApprove]]">
+          <span slot="startIcon" class="oj-ux-ico-check"></span>
+          Final Approve
+        </oj-button>
+        <oj-button chroming="borderless" on-oj-action="[[$listeners.openRejectDialog]]">
+          <span slot="startIcon" class="oj-ux-ico-close"></span>
+          Reject
+        </oj-button>
+      </oj-bind-if>
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  <oj-bind-if test="[[ $variables.isFetching ]]">
+    <div class="oj-flex oj-sm-justify-content-center oj-sm-padding-8x">
+      <oj-progress-circle value="-1" size="md"></oj-progress-circle>
+    </div>
+  </oj-bind-if>
+
+  <!-- Header Section -->
+  <div class="oj-panel oj-sm-margin-4x-bottom" style="background:var(--oc-off-white,#FAF9F8); border:1px solid var(--oc-border,#E0D9D3); border-radius:8px; padding:20px;">
+    <h2 class="oj-typography-heading-sm" style="margin:0 0 16px 0;">Calculation Header</h2>
+    <div class="oj-flex" style="gap:32px; flex-wrap:wrap;">
+      <div>
+        <div style="font-size:12px; color:#64748b; margin-bottom:4px;">Customer</div>
+        <div style="font-size:14px; font-weight:600;"><oj-bind-text value="[[ $variables.calcRecord.customerName || '—' ]]"></oj-bind-text></div>
+      </div>
+      <div>
+        <div style="font-size:12px; color:#64748b; margin-bottom:4px;">Project</div>
+        <div style="font-size:14px; font-weight:600;"><oj-bind-text value="[[ ($variables.calcRecord.projectNumber || '') + ' ' + ($variables.calcRecord.projectName || '') ]]"></oj-bind-text></div>
+      </div>
+      <div>
+        <div style="font-size:12px; color:#64748b; margin-bottom:4px;">Rate Card</div>
+        <div style="font-size:14px; font-weight:600;"><oj-bind-text value="[[ $variables.calcRecord.rateCardId || '—' ]]"></oj-bind-text></div>
+      </div>
+      <div>
+        <div style="font-size:12px; color:#64748b; margin-bottom:4px;">Period From</div>
+        <div style="font-size:14px; font-weight:600;"><oj-bind-text value="[[ $variables.calcRecord.periodFrom || '—' ]]"></oj-bind-text></div>
+      </div>
+      <div>
+        <div style="font-size:12px; color:#64748b; margin-bottom:4px;">Period To</div>
+        <div style="font-size:14px; font-weight:600;"><oj-bind-text value="[[ $variables.calcRecord.periodTo || '—' ]]"></oj-bind-text></div>
+      </div>
+      <div>
+        <div style="font-size:12px; color:#64748b; margin-bottom:4px;">Currency</div>
+        <div style="font-size:14px; font-weight:600;"><oj-bind-text value="[[ $variables.calcRecord.currencyCode || '—' ]]"></oj-bind-text></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Totals Bar -->
+  <oj-bind-if test="[[ $variables.calcRecord.totalCalcRevenue !== null && $variables.calcRecord.totalCalcRevenue !== undefined ]]">
+    <div class="oj-panel oj-sm-margin-4x-bottom" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:16px;">
+      <div class="oj-flex" style="gap:48px;">
+        <div>
+          <div style="font-size:12px; color:var(--c-pending-txt,#1E40AF); margin-bottom:4px;">Total Calculated Revenue</div>
+          <div style="font-size:20px; font-weight:700; color:#1e3a5f;">
+            <oj-bind-text value="[[ $variables.calcRecord.totalCalcRevenue != null ? Number($variables.calcRecord.totalCalcRevenue).toLocaleString(undefined, {minimumFractionDigits:2}) : '—' ]]"></oj-bind-text>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:var(--c-pending-txt,#1E40AF); margin-bottom:4px;">Total Final Billing</div>
+          <div style="font-size:20px; font-weight:700; color:#1e3a5f;">
+            <oj-bind-text value="[[ $variables.calcRecord.totalFinalBilling != null ? Number($variables.calcRecord.totalFinalBilling).toLocaleString(undefined, {minimumFractionDigits:2}) : '—' ]]"></oj-bind-text>
+          </div>
+        </div>
+      </div>
+    </div>
+  </oj-bind-if>
+
+  <!-- Lines Section -->
+  <div class="oj-panel" style="background:var(--oc-off-white,#FAF9F8); border:1px solid var(--oc-border,#E0D9D3); border-radius:8px; padding:20px;">
+    <h2 class="oj-typography-heading-sm" style="margin:0 0 16px 0;">Calculation Lines</h2>
+
+    <oj-table
+      id="calcLinesTable"
+      aria-label="Calculation Lines Table"
+      data="[[ $variables.linesADP ]]"
+      columns='[
+        {"headerText": "#",              "field": "lineNo",             "width": "40px",  "sortable": "disabled"},
+        {"headerText": "Item",           "field": "itemName"                              },
+        {"headerText": "Unit",           "field": "unitName"                              },
+        {"headerText": "Rate Type",      "field": "rateType"                              },
+        {"headerText": "Baseline",       "field": "baselineVolume"                        },
+        {"headerText": "Upper",          "field": "upperBoundary"                         },
+        {"headerText": "Lower",          "field": "lowerBoundary"                         },
+        {"headerText": "Accrued Vol",    "template": "accruedTemplate"                    },
+        {"headerText": "Calc Revenue",   "field": "calculatedRevenue"                     },
+        {"headerText": "Final Billing",  "field": "finalBillingAmount"                    },
+        {"headerText": "Zone",           "field": "zoneLabel"                             },
+        {"headerText": "MBG",            "field": "mbgOverrideFlag"                       },
+        {"headerText": "Actions",        "template": "lineActionsTemplate", "width": "120px", "sortable": "disabled"}
+      ]'
+      style="width:100%; min-height:200px;">
+
+      <!-- Accrued Volume: editable in Draft, read-only otherwise -->
+      <template slot="accruedTemplate" data-oj-as="cell">
+        <oj-bind-if test="[[ $variables.calcRecord.status === 'Draft' ]]">
+          <oj-input-number value="{{ $variables.linesArray[cell.index].accruedVolume }}"
+                           min="0" step="1"
+                           style="max-width:100px;">
+          </oj-input-number>
+        </oj-bind-if>
+        <oj-bind-if test="[[ $variables.calcRecord.status !== 'Draft' ]]">
+          <oj-bind-text value="[[ cell.row.accruedVolume ]]"></oj-bind-text>
+        </oj-bind-if>
+      </template>
+
+      <!-- Actions: Breakdown view + Correct/Hold for PendingL2 -->
+      <template slot="lineActionsTemplate" data-oj-as="cell">
+        <oj-bind-if test="[[ cell.row.calculatedRevenue != null ]]">
+          <oj-button chroming="borderless"
+                     on-oj-action="[[ function(){ $page.variables.pendingBreakdownLineId = null; $page.variables.pendingBreakdownLineId = cell.row.lineId } ]]">
+            <span slot="startIcon" class="oj-ux-ico-information-s"></span>
+          </oj-button>
+        </oj-bind-if>
+        <oj-bind-if test="[[ $variables.calcRecord.status === 'PendingL2' ]]">
+          <oj-button chroming="borderless"
+                     on-oj-action="[[ function(){ $page.variables.pendingCorrectionLineId = null; $page.variables.pendingCorrectionLineId = cell.row.lineId } ]]">
+            <span slot="startIcon" class="oj-ux-ico-edit"></span>
+          </oj-button>
+          <oj-button chroming="borderless"
+                     on-oj-action="[[ function(){ $page.variables.pendingHoldLineId = null; $page.variables.pendingHoldLineId = cell.row.lineId + '|' + (cell.row.holdFlag === 'Y' ? 'N' : 'Y') } ]]">
+            <span slot="startIcon" class="[[ cell.row.holdFlag === 'Y' ? 'oj-ux-ico-lock' : 'oj-ux-ico-unlock' ]]"></span>
+          </oj-button>
+        </oj-bind-if>
+      </template>
+    </oj-table>
+  </div>
+
+  <!-- Rejection Reason (if rejected) -->
+  <oj-bind-if test="[[ $variables.calcRecord.status === 'Rejected' && $variables.calcRecord.rejectionReason ]]">
+    <div class="oj-panel oj-sm-margin-4x-top" style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:16px;">
+      <div style="font-size:12px; color:#991b1b; margin-bottom:4px; font-weight:600;">Rejection Reason</div>
+      <div style="font-size:14px; color:#7f1d1d;"><oj-bind-text value="[[ $variables.calcRecord.rejectionReason ]]"></oj-bind-text></div>
+    </div>
+  </oj-bind-if>
+
+</div>
+
+<!-- Reject Dialog -->
+<oj-dialog id="rejectDialog"
+           dialog-title="Reject Calculation"
+           cancel-behavior="icon" style="min-width:450px;">
+  <div slot="body">
+    <oj-form-layout max-columns="1" label-edge="top">
+      <oj-text-area
+        label-hint="Rejection Reason"
+        value="{{ $variables.rejectComments }}"
+        required="true"
+        rows="3"
+        placeholder="Enter reason for rejection">
+      </oj-text-area>
+    </oj-form-layout>
+  </div>
+  <div slot="footer">
+    <oj-button on-oj-action="[[ function(){ document.getElementById('rejectDialog').close() } ]]">Cancel</oj-button>
+    <oj-button chroming="callToAction" on-oj-action="[[$listeners.confirmReject]]">
+      Confirm Reject
+    </oj-button>
+  </div>
+</oj-dialog>
+
+<!-- Breakdown Dialog -->
+<oj-dialog id="breakdownDialog"
+           dialog-title="Calculation Breakdown"
+           cancel-behavior="icon" style="min-width:500px;">
+  <div slot="body">
+    <pre style="white-space:pre-wrap; font-family:monospace; font-size:13px; background:var(--oc-off-white,#FAF9F8); padding:16px; border-radius:8px; border:1px solid var(--oc-border,#E0D9D3);">
+      <oj-bind-text value="[[ $variables.breakdownText || 'No breakdown available.' ]]"></oj-bind-text>
+    </pre>
+  </div>
+  <div slot="footer">
+    <oj-button on-oj-action="[[ function(){ document.getElementById('breakdownDialog').close() } ]]">Close</oj-button>
+  </div>
+</oj-dialog>
+
+<!-- Correction Dialog -->
+<oj-dialog id="correctionDialog"
+           dialog-title="Apply Correction"
+           cancel-behavior="icon" style="min-width:400px;">
+  <div slot="body">
+    <oj-form-layout max-columns="1" label-edge="top">
+      <oj-input-number
+        label-hint="Correction Amount"
+        value="{{ $variables.correctionAmount }}"
+        step="0.01"
+        placeholder="e.g. 1000.00 or -500.00">
+      </oj-input-number>
+      <oj-input-text
+        label-hint="Comments (optional)"
+        value="{{ $variables.correctionComments }}"
+        placeholder="Reason for correction">
+      </oj-input-text>
+    </oj-form-layout>
+  </div>
+  <div slot="footer">
+    <oj-button on-oj-action="[[ function(){ document.getElementById('correctionDialog').close() } ]]">Cancel</oj-button>
+    <oj-button chroming="callToAction" on-oj-action="[[$listeners.confirmCorrection]]">
+      Apply Correction
+    </oj-button>
+  </div>
+</oj-dialog>

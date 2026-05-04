@@ -1,0 +1,15 @@
+{
+  "name": "oc_auth",
+  "description": "REST service for OC authentication and user management via ORDS",
+  "servers": [
+    {
+      "url": "http://129.153.17.160:8080/ords/cleanserite",
+      "variables": {}
+    }
+  ],
+  "headers": {},
+  "metadata": {
+    "openapi3": "openapi3.json"
+  },
+  "transforms": {}
+}

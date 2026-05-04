@@ -1,0 +1,456 @@
+<!-- Copyright (c) 2025, Oracle and/or its affiliates -->
+
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     REDWOOD SMART SEARCH + FUNNEL CHART  (Canvas background)
+     filterCriterion → Funnel Chart data provider (real-time update)
+════════════════════════════════════════════════════════════════ -->
+<style>
+/* ── Smart Search Header strip ─────────────────── */
+/* Saved searches button */
+.rw-ss-saved-btn {
+  background: rgba(255,255,255,.10); border: 1.5px solid rgba(255,255,255,.22);
+  border-radius: var(--r-full); padding: 7px 13px; color: rgba(255,255,255,.78);
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+  transition: background .15s, border-color .15s; flex-shrink: 0;
+  font-family: var(--oc-font); white-space: nowrap;
+}
+.rw-ss-saved-btn:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.40); color: #fff; }
+.rw-ss-saved-panel.open { display: block !important; }
+
+/* ── Smart Search compact input ─────────────────── */
+/* Active filter tokens */
+/* Smart search suggestions dropdown */
+.rw-ss-search-wrap:focus-within
+/* ── Funnel Chart Panel ─────────────────────────── */
+50% { opacity: 0.4; transform: scale(0.75); }
+  }
+
+  /* SVG funnel chart container */
+</style>
+
+<div class="rw-canvas-bg">
+  <!-- Smart Search strip -->
+  <div class="rw-ss-strip">
+    <div class="rw-ss-strip-left">
+      <div>
+        <div class="rw-ss-overline">Admin · Access Control</div>
+        <div class="rw-ss-title" id="rwPageTitle_users">User Search</div>
+        <div class="rw-ss-desc">Smart Search</div>
+      </div>
+    </div>
+
+    <!-- Smart Search compact input (expands on focus) -->
+
+  <!-- Funnel Chart panel — updates when filterCriterion changes -->
+  <div class="rw-funnel-live-badge">
+      <div class="rw-funnel-live-dot"></div>
+        Live
+      
+  </div>
+</div>
+
+<script>
+(function() {
+  var pid = 'users';
+
+  /* ── Redwood Dune + Fiji color palettes ───────────── */
+  var DUNE  = ['#C74634','#9E5330','#7A6040','#5C7048','#3D8050','#268C60'];
+  var FIJI  = ['#0072CE','#0099D6','#00A9C4','#00B5A3','#00BD80','#47C464'];
+  var PALETTE = DUNE.concat(FIJI);
+
+  /* ── filterCriterion state ───────────────────────── */
+  var filterCriterion = {};   // { field: value, ... }
+  var searchText = '';
+
+  /* Page-specific quick-filter suggestions (configurable per page) */
+  var SUGGESTIONS = QUICK_FILTERS_users;
+
+  /* ── Render suggestion items ─────────────────────── */
+  function renderSuggestions(query) {
+    var el = document.getElementById('rwDDItems_' + pid);
+    if (!el) return;
+    var filtered = query
+      ? SUGGESTIONS.filter(function(s) {
+          return (s.label + s.value).toLowerCase().indexOf(query.toLowerCase()) > -1;
+        })
+      : SUGGESTIONS;
+    el.innerHTML = filtered.slice(0, 8).map(function(s) {
+      return '<div class="rw-ss-dd-item" onclick="rwApplyFilter_' + pid + '('' +
+        s.field.replace(/'/g,"\'")+'','' + s.value.replace(/'/g,"\'")+'','' +
+        s.label.replace(/'/g,"\'")+'')">'+
+        '<span class="rw-ss-dd-item-icon oj-ux-ico-filter-funnel"></span>' +
+        '<span>' + s.label + '</span>' +
+        '<span class="rw-ss-dd-item-meta">' + s.field + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ── Apply a filter (adds token + updates funnel) ── */
+  window['rwApplyFilter_' + pid] = function(field, value, label) {
+    filterCriterion[field] = { value: value, label: label };
+    // clear search input
+    var inp = document.getElementById('rwSearchInput_' + pid);
+    if (inp) inp.value = '';
+    searchText = '';
+    renderTokens();
+    updateFunnelChart();
+    renderSuggestions('');
+    // close dropdown by blurring
+    if (inp) inp.blur();
+  };
+
+  /* ── Remove a filter token ───────────────────────── */
+  window['rwRemoveFilter_' + pid] = function(field) {
+    delete filterCriterion[field];
+    renderTokens();
+    updateFunnelChart();
+  };
+
+  /* ── Render active filter tokens ─────────────────── */
+  function renderTokens() {
+    var el = document.getElementById('rwTokens_' + pid);
+    if (!el) return;
+    var keys = Object.keys(filterCriterion);
+    el.innerHTML = keys.map(function(k) {
+      var f = filterCriterion[k];
+      return '<span class="rw-ss-token">' + f.label +
+        '<span class="rw-ss-token-x" onclick="rwRemoveFilter_' + pid + '('' + k + '')">&#x2715;</span>' +
+        '</span>';
+    }).join('');
+  }
+
+  /* ── Smart Search input handler ──────────────────── */
+  window['rwSmartSearchUpdate_' + pid] = function(val) {
+    searchText = val;
+    renderSuggestions(val);
+  };
+  window['rwSmartSearchFocus_' + pid] = function() {
+    renderSuggestions(searchText);
+  };
+
+  /* ── Funnel Chart: maps filterCriterion → data ───── */
+  function buildFunnelData() {
+    var keys = Object.keys(filterCriterion);
+    if (keys.length === 0) {
+      /* default: show all SUGGESTIONS as equal slices */
+      return SUGGESTIONS.slice(0, 6).map(function(s, i) {
+        return { label: s.label, value: Math.round(100 - i * 12), color: PALETTE[i % PALETTE.length] };
+      });
+    }
+    /* With active filters: reduce each downstream stage */
+    var base = 100;
+    return keys.map(function(k, i) {
+      var val = Math.max(15, base - i * Math.round(base * 0.28));
+      base = val;
+      return {
+        label: filterCriterion[k].label,
+        value: val,
+        color: PALETTE[i % PALETTE.length]
+      };
+    });
+  }
+
+  /* ── Draw Funnel SVG ─────────────────────────────── */
+  function updateFunnelChart() {
+    var svg = document.getElementById('rwFunnelSvg_' + pid);
+    var legend = document.getElementById('rwFunnelLegend_' + pid);
+    if (!svg || !legend) return;
+
+    var data = buildFunnelData();
+    if (!data || data.length === 0) {
+      svg.innerHTML = '<text x="110" y="80" text-anchor="middle" fill="#A09890" font-size="12">No data</text>';
+      legend.innerHTML = '';
+      return;
+    }
+
+    var svgW = 220, svgH = 160;
+    var sliceH = Math.floor((svgH - 10) / data.length);
+    var maxW = svgW - 20, minW = 40;
+    var total = data[0] ? data[0].value : 100;
+
+    var shapes = data.map(function(d, i) {
+      var ratio = d.value / total;
+      var topW = i === 0 ? maxW : Math.round(maxW * (data[i-1].value / total));
+      var botW = Math.round(maxW * ratio);
+      var y = 5 + i * sliceH;
+      var cx = svgW / 2;
+      var tl = cx - topW/2, tr = cx + topW/2;
+      var bl = cx - botW/2, br = cx + botW/2;
+      var path = 'M '+tl+' '+y+' L '+tr+' '+y+' L '+br+' '+(y+sliceH-2)+' L '+bl+' '+(y+sliceH-2)+' Z';
+      return { path: path, color: d.color, label: d.label, value: d.value };
+    });
+
+    svg.innerHTML = shapes.map(function(s) {
+      return '<path d="'+s.path+'" fill="'+s.color+'" opacity="0.90" rx="3"/>' +
+             '<title>'+s.label+': '+s.value+'%</title>';
+    }).join('');
+
+    legend.innerHTML = data.map(function(d) {
+      return '<div class="rw-funnel-legend-item">' +
+        '<div class="rw-funnel-legend-dot" style="background:'+d.color+'"></div>' +
+        '<span class="rw-funnel-legend-label">'+d.label+'</span>' +
+        '<span class="rw-funnel-legend-pct">'+d.value+'%</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ── Boot ─────────────────────────────────────────── */
+  document.addEventListener('DOMContentLoaded', function() {
+    renderSuggestions('');
+    updateFunnelChart();
+  });
+  // Also run immediately in case DOM already ready
+  setTimeout(function() {
+    renderSuggestions('');
+    updateFunnelChart();
+  }, 80);
+
+})();
+</script>
+
+
+<div>
+  <!-- Redwood Chip Search Panel -->
+  <div style="background: #1D1916; padding: 14px 0 0; margin: -24px -24px 0; border-bottom: 3px solid #C74634;">
+    <div style="padding: 0 24px 14px;">
+      <div style="background:#fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.18); overflow:visible;">
+        <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid #eee;">
+          <span class="oj-ux-ico-search" style="color:var(--oc-maroon-light,#C74634); font-size:16px;"></span>
+          <oj-input-text value="{{ $variables.searchText }}" placeholder="Search Users — by name, email, role, status..." style="flex:1; border:none; font-size:14px;" class="oj-text-field-no-border"></oj-input-text>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; padding:8px 14px; flex-wrap:wrap; position:relative;">
+          <div style="position:relative; display:inline-block;">
+            <div class="rw-chip" :class="[[ $variables.filterRole ? 'active' : '' ]]" on-click="[[ function(e){ var o=document.getElementById('ddUsrStat'); if(o) o.classList.remove('open'); document.getElementById('ddUsrRole').classList.toggle('open'); e.stopPropagation(); } ]]">
+              <oj-bind-if test="[[ !$variables.filterRole ]]">Role</oj-bind-if>
+              <oj-bind-if test="[[ !!$variables.filterRole ]]"><oj-bind-text value="[[ $variables.filterRoleLabel || 'Role' ]]"></oj-bind-text><span class="rw-chip-x" on-click="[[ function(e){ $variables.filterRole=null; $variables.filterRoleLabel=null; e.stopPropagation(); } ]]">&#x2715;</span></oj-bind-if>
+            </div>
+            <div class="rw-chip-dropdown" id="ddUsrRole">
+              <div class="rw-chip-dropdown-list">
+                <div class="rw-chip-option" on-click="[[ function(){ $variables.filterRole=null; $variables.filterRoleLabel=null; document.getElementById('ddUsrRole').classList.remove('open'); } ]]">All Roles</div>
+                <oj-bind-for-each data="[[$variables.roleOptionsADP]]"><template data-oj-as="item"><div class="rw-chip-option" :class="[[ $variables.filterRole === item.data.value ? 'selected' : '' ]]" on-click="[[ function(){ $variables.filterRole=item.data.value; $variables.filterRoleLabel=item.data.label; document.getElementById('ddUsrRole').classList.remove('open'); } ]]"><oj-bind-text value="[[ item.data.label ]]"></oj-bind-text></div></template></oj-bind-for-each>
+              </div>
+            </div>
+          </div>
+          <div style="position:relative; display:inline-block;">
+            <div class="rw-chip" :class="[[ $variables.filterStatus ? 'active' : '' ]]" on-click="[[ function(e){ var o=document.getElementById('ddUsrRole'); if(o) o.classList.remove('open'); document.getElementById('ddUsrStat').classList.toggle('open'); e.stopPropagation(); } ]]">
+              <oj-bind-if test="[[ !$variables.filterStatus ]]">Status</oj-bind-if>
+              <oj-bind-if test="[[ !!$variables.filterStatus ]]"><oj-bind-text value="[[ $variables.filterStatusLabel || 'Status' ]]"></oj-bind-text><span class="rw-chip-x" on-click="[[ function(e){ $variables.filterStatus=null; $variables.filterStatusLabel=null; e.stopPropagation(); } ]]">&#x2715;</span></oj-bind-if>
+            </div>
+            <div class="rw-chip-dropdown" id="ddUsrStat">
+              <div class="rw-chip-dropdown-list">
+                <div class="rw-chip-option" on-click="[[ function(){ $variables.filterStatus=null; $variables.filterStatusLabel=null; document.getElementById('ddUsrStat').classList.remove('open'); } ]]">All Statuses</div>
+                <oj-bind-for-each data="[[$variables.userStatusOptionsADP]]"><template data-oj-as="item"><div class="rw-chip-option" :class="[[ $variables.filterStatus === item.data.value ? 'selected' : '' ]]" on-click="[[ function(){ $variables.filterStatus=item.data.value; $variables.filterStatusLabel=item.data.label; document.getElementById('ddUsrStat').classList.remove('open'); } ]]"><oj-bind-text value="[[ item.data.label ]]"></oj-bind-text></div></template></oj-bind-for-each>
+              </div>
+            </div>
+          </div>
+          <span style="width:1px; height:20px; background:#E0D9D3; margin:0 2px;"></span>
+          <div class="rw-chip" on-click="[[ function(){ $variables.filterRole=null; $variables.filterRoleLabel=null; $variables.filterStatus=null; $variables.filterStatusLabel=null; $variables.searchText=null; } ]]">
+            <span class="oj-ux-ico-close" style="font-size:10px;"></span> Clear
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="rw-page-header">
+    <div class="rw-page-header-left">
+      <div class="rw-page-icon"><span class="oj-ux-ico-people"></span></div>
+      <h1 class="rw-page-title">User Management</h1>
+    </div>
+    <button class="rw-add-btn" on-click="[[$listeners.openInviteDialog]]">
+      <span class="oj-ux-ico-plus" style="font-size:14px;"></span>
+      Invite User
+    </button>
+  </div>
+
+  <!-- Loading spinner -->
+  <oj-bind-if test="[[ $variables.isFetching ]]">
+    <div style="display:flex; justify-content:center; padding:48px;">
+      <oj-progress-circle size="md" value="-1"></oj-progress-circle>
+    </div>
+  </oj-bind-if>
+
+
+
+  <!-- Users Table -->
+  <oj-bind-if test="[[ !$variables.isFetching ]]">
+    <div style="width:100%; overflow-x:auto;">
+    <div class="rw-table-card" style="overflow-x:auto;">
+  <oj-table
+      data="[[ $variables.usersADP ]]"
+      columns='[
+        {"headerText":"#",          "template":"rowIndexTemplate", "width":"60px"},
+        {"headerText":"Full Name",  "field":"full_name",          "width":"220px"},
+        {"headerText":"Email",      "field":"email",              "width":"280px"},
+        {"headerText":"Role",       "template":"roleTemplate",    "width":"200px"},
+        {"headerText":"Status",     "template":"statusTemplate",  "width":"140px"},
+        {"headerText":"Created On", "field":"created_on",         "width":"180px"},
+        {"headerText":"Actions",    "template":"actionsTemplate", "width":"280px"}
+      ]'
+      style="width:100%; min-width:1360px;"
+      scroll-policy="loadMoreOnScroll"
+      class="oj-table-data-cell-padding">
+
+      <template slot="rowIndexTemplate" data-oj-as="cell">
+        <oj-bind-text value="[[ cell.index + 1 ]]"></oj-bind-text>
+      </template>
+
+      <template slot="roleTemplate" data-oj-as="cell">
+        <oj-bind-if test="[[ cell.row.role === 'Admin' ]]">
+          <span style="background:#fef3c7; color:#92400e; padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Admin</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.role === 'PM' ]]">
+          <span style="background:var(--c-pending,#DBEAFE); color:var(--c-pending-txt,#1E40AF); padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">PM</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.role === 'PMO' ]]">
+          <span style="background:#e0e7ff; color:#3730a3; padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">PMO</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.role === 'Rate Card Approver' ]]">
+          <span style="background:#d4edda; color:#155724; padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Rate Card Approver</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.role === 'Finance' ]]">
+          <span style="background:#fce7f3; color:#9d174d; padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Finance</span>
+        </oj-bind-if>
+      </template>
+
+      <template slot="statusTemplate" data-oj-as="cell">
+        <oj-bind-if test="[[ cell.row.status === 'Active' ]]">
+          <span style="background:#d4edda; color:#155724; padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Active</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.status === 'Invited' ]]">
+          <span style="background:var(--c-pending,#DBEAFE); color:var(--c-pending-txt,#1E40AF); padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Invited</span>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.status === 'Inactive' ]]">
+          <span style="background:#fff3cd; color:#856404; padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">Inactive</span>
+        </oj-bind-if>
+      </template>
+
+      <template slot="actionsTemplate" data-oj-as="cell">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <!-- Edit (role/name) -->
+          <oj-button chroming="borderless" display="icons"
+                     on-oj-action="[[ function(){ $page.variables.pendingEditUserId = null; $page.variables.pendingEditUserId = cell.row.user_id } ]]">
+            <span slot="startIcon" class="oj-ux-ico-edit"></span>
+            Edit
+          </oj-button>
+
+          <!-- Toggle Active/Inactive (not for Invited) -->
+          <oj-bind-if test="[[ cell.row.status !== 'Invited' ]]">
+            <oj-button chroming="borderless" display="icons"
+                       on-oj-action="[[ function(){
+                         $page.variables.pendingToggleUserId = cell.row.user_id;
+                         $page.variables.pendingToggleUserStatus = cell.row.status;
+                         $page.variables.userToggleCounter = ($page.variables.userToggleCounter || 0) + 1;
+                       } ]]">
+              <span slot="startIcon" class="oj-ux-ico-swap"></span>
+              Toggle
+            </oj-button>
+          </oj-bind-if>
+
+          <!-- Resend Invite (only for Invited status) -->
+          <oj-bind-if test="[[ cell.row.status === 'Invited' ]]">
+            <oj-button chroming="borderless"
+                       on-oj-action="[[ function(){
+                         $page.variables.pendingResendUserId = null;
+                         $page.variables.pendingResendUserId = cell.row.user_id;
+                       } ]]">
+              <span slot="startIcon" class="oj-ux-ico-redo"></span>
+              Resend
+            </oj-button>
+          </oj-bind-if>
+        </div>
+      </template>
+    </oj-table>
+  </div>
+    </div>
+  </oj-bind-if>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- INVITE USER DIALOG                     -->
+  <!-- ═══════════════════════════════════════ -->
+  <oj-dialog id="inviteUserDialog" dialog-title="Invite New User"
+             style="min-width:500px;" cancel-behavior="icon">
+    <div slot="body">
+      <p style="color:var(--oc-text-secondary,#5C5450); font-size:14px; margin:0 0 16px 0;">
+        Enter the user's details below. They will receive an invite token to set their own password.
+      </p>
+      <oj-form-layout max-columns="1" label-edge="top">
+        <oj-input-text label-hint="Full Name" value="{{ $variables.inviteRecord.full_name }}"
+                       placeholder="e.g. John Smith" required></oj-input-text>
+        <oj-input-text label-hint="Email" value="{{ $variables.inviteRecord.email }}"
+                       placeholder="john@company.com" required></oj-input-text>
+        <oj-select-single label-hint="Role"
+                          data="[[ $variables.rolesADP ]]"
+                          value="{{ $variables.inviteRecord.role }}"
+                          item-text="label"
+                          required="true">
+        </oj-select-single>
+      </oj-form-layout>
+
+      <!-- Show result after successful invite -->
+      <oj-bind-if test="[[ $variables.lastInviteToken ]]">
+        <div class="oc-invite-box">
+          <strong style="color:#166534; font-size:15px;">
+            &#x2709; Invite email sent to <oj-bind-text value="[[ $variables.lastInviteEmail ]]"></oj-bind-text>
+          </strong>
+          <p style="color:#166534; font-size:13px; margin:8px 0 12px 0;">
+            The user will receive an email with instructions. The invite token is also shown below — you can share it manually if needed.
+          </p>
+          <div style="font-size:12px; color:var(--oc-text-secondary,#5C5450); font-weight:600; margin-top:12px;">Invite Token:</div>
+          <span class="oc-invite-token">
+            <oj-bind-text value="[[ $variables.lastInviteToken ]]"></oj-bind-text>
+          </span>
+          <span class="oc-invite-link">
+            The user enters this token on the Set Password page to activate their account.
+          </span>
+        </div>
+      </oj-bind-if>
+    </div>
+    <div slot="footer">
+      <oj-button on-oj-action="[[$listeners.closeInviteDialog]]">
+        <oj-bind-text value="[[ $variables.lastInviteToken ? 'Done' : 'Cancel' ]]"></oj-bind-text>
+      </oj-button>
+      <oj-bind-if test="[[ !$variables.lastInviteToken ]]">
+        <oj-button chroming="callToAction" on-oj-action="[[$listeners.sendInvite]]">
+          Send Invite
+        </oj-button>
+      </oj-bind-if>
+    </div>
+  </oj-dialog>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- EDIT USER DIALOG                       -->
+  <!-- ═══════════════════════════════════════ -->
+  <oj-dialog id="editUserDialog" dialog-title="Edit User"
+             style="min-width:480px;" cancel-behavior="icon">
+    <div slot="body">
+      <oj-form-layout max-columns="1" label-edge="top">
+        <oj-input-text label-hint="Full Name" value="{{ $variables.editRecord.full_name }}"
+                       placeholder="Enter full name" required></oj-input-text>
+        <oj-input-text label-hint="Email" value="{{ $variables.editRecord.email }}"
+                       readonly="true"></oj-input-text>
+        <oj-select-single label-hint="Role"
+                          data="[[ $variables.rolesADP ]]"
+                          value="{{ $variables.editRecord.role }}"
+                          item-text="label"
+                          required="true">
+        </oj-select-single>
+      </oj-form-layout>
+    </div>
+    <div slot="footer">
+      <oj-button on-oj-action="[[$listeners.closeEditDialog]]">Cancel</oj-button>
+      <oj-button chroming="callToAction" on-oj-action="[[$listeners.saveEditUser]]">
+        Update
+      </oj-button>
+    </div>
+  </oj-dialog>
+</div>
+
+  <script>
+    document.addEventListener('click', function() {
+      ['ddUsrRole','ddUsrStat'].forEach(function(id) {
+        var el = document.getElementById(id); if (el) el.classList.remove('open');
+      });
+    });
+  </script>

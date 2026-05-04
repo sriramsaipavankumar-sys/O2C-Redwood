@@ -1,0 +1,40 @@
+{
+  "backends": {
+    "oc_masters": {
+      "servers": [
+{
+          "url": "http://129.153.17.160:8080/ords/cleanserite",
+          "description": "ORDS Cleanserite — OC auto-REST tables + master data CRUD"
+        },
+        {
+          "url": "http://129.153.17.160:8080/ords/cleanserite",
+          "description": "ORDS Cleanserite — OC auto-REST tables + master data CRUD 1"
+        }
+      ]
+    },
+    "oc_lov": {
+      "servers": [
+        {
+          "url": "http://129.153.17.160:8080/ords/cleanserite",
+          "description": "ORDS Cleanserite — OC LOV endpoints"
+        }
+      ]
+    },
+    "oc_ratecard": {
+      "servers": [
+        {
+          "url": "http://129.153.17.160:8080/ords/cleanserite",
+          "description": "ORDS Cleanserite — OC Rate Card module"
+        }
+      ]
+    },
+    "oc_revenuecalc": {
+      "servers": [
+        {
+          "url": "http://129.153.17.160:8080/ords/cleanserite",
+          "description": "ORDS Cleanserite — OC Revenue Calculation module"
+        }
+      ]
+    }
+  }
+}

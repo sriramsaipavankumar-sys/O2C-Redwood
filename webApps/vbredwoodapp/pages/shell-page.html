@@ -1,0 +1,786 @@
+<!-- Copyright (c) 2025, Oracle and/or its affiliates. Redwood Master Template v3. -->
+<!--
+  ╔══════════════════════════════════════════════════════════════════╗
+  ║   ORACLE REDWOOD MASTER PAGE TEMPLATE                           ║
+  ║   Design System : Redwood 23.x                                  ║
+  ║   Font          : Inter (Google Fonts)                          ║
+  ║   Spacing grid  : 8px base                                      ║
+  ║   All :root CSS variables cascade globally to every child page  ║
+  ╚══════════════════════════════════════════════════════════════════╝
+-->
+
+<style>
+/* ═══════════════════════════════════════════════════════════════════
+   §1  INTER FONT  (Redwood standard; Oracle Sans fallback)
+═══════════════════════════════════════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+/* ═══════════════════════════════════════════════════════════════════
+   §2  GLOBAL DESIGN TOKENS — every child page inherits these
+       Maroon color scheme · 8-px grid · Redwood Dune/Fiji palettes
+═══════════════════════════════════════════════════════════════════ */
+:root {
+  /* ── Brand / Maroon palette ── */
+  --oc-maroon:          #6B1A1A;
+  --oc-maroon-mid:      #8B2020;
+  --oc-maroon-rich:     #9E2E1E;
+  --oc-maroon-light:    #C74634;    /* Redwood Red accent */
+  --oc-maroon-pale:     #FFF1EF;
+  --oc-red:             #C74634;
+  --oc-red-dark:        #9E2E1E;
+  --oc-red-darker:      #7A1D0F;
+
+  /* ── Dark neutrals ── */
+  --oc-dark:            #1D1916;
+  --oc-dark-mid:        #312D2A;
+  --oc-dark-light:      #4D4540;
+  --oc-dark-muted:      #5C5450;
+
+  /* ── Light surfaces ── */
+  --oc-white:           #FFFFFF;
+  --oc-off-white:       #FAF9F8;
+  --oc-surface:         #FFFFFF;
+  --oc-surface-alt:     #F5F2EF;
+
+  /* ── Borders & shadows ── */
+  --oc-border:          #E0D9D3;
+  --oc-border-mid:      #C8C0BA;
+  --oc-shadow-xs:       0 1px 2px rgba(29,25,22,.07);
+  --oc-shadow-sm:       0 1px 4px rgba(29,25,22,.10);
+  --oc-shadow-md:       0 4px 16px rgba(29,25,22,.13);
+  --oc-shadow-lg:       0 8px 32px rgba(29,25,22,.18);
+
+  /* ── Typography ── */
+  --oc-font:            'Inter', 'Oracle Sans', 'Helvetica Neue', Arial, sans-serif;
+  --oc-text-primary:    #1D1916;
+  --oc-text-secondary:  #5C5450;
+  --oc-text-muted:      #9E9690;
+  --oc-text-on-dark:    #FFFFFF;
+  --oc-text-on-maroon:  #FFFFFF;
+
+  /* ── 8-px spacing scale ── */
+  --sp-1:  8px;
+  --sp-2:  16px;
+  --sp-3:  24px;
+  --sp-4:  32px;
+  --sp-5:  40px;
+  --sp-6:  48px;
+  --sp-8:  64px;
+
+  /* ── Border radii ── */
+  --r-xs:  4px;
+  --r-sm:  8px;
+  --r-md:  12px;
+  --r-lg:  16px;
+  --r-xl:  24px;
+  --r-full:9999px;
+
+  /* ── Layout ── */
+  --oc-nav-width:       280px;
+  --oc-topbar-h:        56px;
+  --oc-banner-h:        68px;
+
+  /* ── Status colour system ── */
+  --c-draft:        #F3F4F6;  --c-draft-txt:     #374151;
+  --c-pending:      #DBEAFE;  --c-pending-txt:   #1E40AF;
+  --c-pending2:     #C7D2FE;  --c-pending2-txt:  #3730A3;
+  --c-approved:     #DCFCE7;  --c-approved-txt:  #166534;
+  --c-rejected:     #FEE2E2;  --c-rejected-txt:  #991B1B;
+  --c-cancelled:    #FEF3C7;  --c-cancelled-txt: #92400E;
+  --c-active:       #DCFCE7;  --c-active-txt:    #166534;
+  --c-inactive:     #F3F4F6;  --c-inactive-txt:  #6B7280;
+
+  /* ── Chip / filter tokens ── */
+  --chip-bg:            #F3F4F6;
+  --chip-border:        #D1D5DB;
+  --chip-active-bg:     var(--oc-maroon-pale);
+  --chip-active-border: var(--oc-red);
+  --chip-active-txt:    var(--oc-red);
+
+  /* ── Redwood Dune palette (funnel chart) ── */
+  --dune-1: #C74634;
+  --dune-2: #9E5330;
+  --dune-3: #7A6040;
+  --dune-4: #5C7048;
+  --dune-5: #3D8050;
+  --dune-6: #268C60;
+
+  /* ── Redwood Fiji palette (funnel chart) ── */
+  --fiji-1: #0072CE;
+  --fiji-2: #0099D6;
+  --fiji-3: #00A9C4;
+  --fiji-4: #00B5A3;
+  --fiji-5: #00BD80;
+  --fiji-6: #47C464;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   §3  GLOBAL RESET
+═══════════════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  font-family: var(--oc-font);
+  font-size: 14px;
+  color: var(--oc-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   §4  SHELL LAYOUT
+═══════════════════════════════════════════════════════════════════ */
+.oc-shell {
+  display: flex;
+  height: 100vh; overflow: hidden;
+  background: var(--oc-off-white);
+  font-family: var(--oc-font);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   §5  LEFT NAVIGATION DRAWER
+═══════════════════════════════════════════════════════════════════ */
+.oc-nav-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(29,25,22,.52);
+  z-index: 200; backdrop-filter: blur(2px);
+}
+.oc-nav-overlay.open { display: block; }
+
+.oc-nav-drawer {
+  position: fixed; top: 0; left: 0;
+  width: var(--oc-nav-width); height: 100vh;
+  background: var(--oc-dark-mid);
+  color: var(--oc-text-on-dark);
+  z-index: 201;
+  transform: translateX(-100%);
+  transition: transform .28s cubic-bezier(.4,0,.2,1);
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: var(--oc-shadow-lg);
+}
+.oc-nav-drawer.open { transform: translateX(0); }
+
+/* Drawer header — deep maroon band */
+.oc-nav-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--sp-2);
+  background: linear-gradient(135deg, var(--oc-maroon) 0%, var(--oc-maroon-rich) 100%);
+  border-bottom: 1px solid rgba(255,255,255,.10);
+  flex-shrink: 0; min-height: 66px;
+}
+.oc-nav-header-brand { display: flex; align-items: center; gap: var(--sp-1); }
+.oc-nav-header-logo {
+  width: 36px; height: 36px; border-radius: var(--r-sm);
+  background: rgba(255,255,255,.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; color: #fff; letter-spacing: -1px;
+  border: 1px solid rgba(255,255,255,.24); flex-shrink: 0;
+}
+.oc-nav-header-title { font-size: 15px; font-weight: 700; color: #fff; line-height: 1.2; }
+.oc-nav-header-sub   { font-size: 10px; color: rgba(255,255,255,.50); font-weight: 500; text-transform: uppercase; letter-spacing: .5px; }
+.oc-nav-close-btn {
+  background: none; border: none; cursor: pointer;
+  color: rgba(255,255,255,.60); font-size: 17px;
+  width: 30px; height: 30px; border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  transition: background .15s, color .15s;
+}
+.oc-nav-close-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+
+/* Nav body */
+.oc-nav-body { flex: 1; overflow-y: auto; padding: var(--sp-1); }
+.oc-nav-body::-webkit-scrollbar { width: 3px; }
+.oc-nav-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 2px; }
+
+.oc-nav-section-label {
+  font-size: 10px; font-weight: 700; color: rgba(255,255,255,.34);
+  letter-spacing: 1.1px; text-transform: uppercase;
+  padding: var(--sp-2) var(--sp-1) var(--sp-1);
+}
+.oc-nav-item {
+  display: flex; align-items: center; gap: var(--sp-1);
+  padding: 10px 14px; margin: 2px 0; border-radius: var(--r-md);
+  cursor: pointer; color: rgba(255,255,255,.74);
+  font-size: 13.5px; font-weight: 500;
+  transition: background .15s, color .15s;
+}
+.oc-nav-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+.oc-nav-item.active {
+  background: var(--oc-maroon-light); color: #fff; font-weight: 600;
+  box-shadow: 0 2px 8px rgba(199,70,52,.28);
+}
+.oc-nav-icon { font-size: 16px; opacity: .80; flex-shrink: 0; width: 20px; text-align: center; }
+.oc-nav-item.active .oc-nav-icon { opacity: 1; }
+
+/* Nav footer */
+.oc-nav-footer {
+  padding: var(--sp-2);
+  border-top: 1px solid rgba(255,255,255,.08);
+  flex-shrink: 0;
+}
+.oc-nav-user-row {
+  display: flex; align-items: center; gap: var(--sp-1);
+  padding: var(--sp-1); border-radius: var(--r-md);
+  background: rgba(255,255,255,.06);
+}
+.oc-nav-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--oc-maroon-light); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex-shrink: 0;
+}
+.oc-nav-user-name  { font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-nav-role-pill  { font-size: 10px; font-weight: 700; color: rgba(255,255,255,.55); text-transform: uppercase; letter-spacing: .4px; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   §6  RIGHT PANEL
+═══════════════════════════════════════════════════════════════════ */
+.oc-right-panel { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   §7  GLOBAL TOPBAR
+       Left  : hamburger · Oracle ring logo · wordmark · divider · app name
+       Right : Home icon · Notifications · Profile chip · Logout
+═══════════════════════════════════════════════════════════════════ */
+.oc-topbar {
+  display: flex; align-items: center;
+  height: var(--oc-topbar-h); min-height: var(--oc-topbar-h);
+  background: var(--oc-maroon);
+  padding: 0 var(--sp-2);
+  position: relative; z-index: 10;
+  box-shadow: 0 2px 8px rgba(29,25,22,.28);
+  gap: var(--sp-1);
+}
+
+/* Hamburger — left */
+.oc-nav-toggle {
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: var(--r-sm);
+  width: 38px; height: 38px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  cursor: pointer; transition: background .15s; flex-shrink: 0;
+}
+.oc-nav-toggle:hover { background: rgba(255,255,255,.22); }
+.oc-nav-toggle span { display: block; width: 18px; height: 2px; background: #fff; border-radius: 1px; }
+
+/* Oracle ring logo + wordmark */
+.oc-topbar-oracle { display: flex; align-items: center; gap: 9px; flex-shrink: 0; margin-left: 4px; }
+.oc-topbar-oracle-ring { flex-shrink: 0; }
+.oc-topbar-wordmark { line-height: 1; }
+.oc-topbar-wordmark-name { font-size: 17px; font-weight: 900; color: #fff; letter-spacing: -.4px; display: block; }
+.oc-topbar-wordmark-sub  { font-size: 10px; font-weight: 500; color: rgba(255,255,255,.50); letter-spacing: .6px; text-transform: uppercase; display: block; margin-top: 1px; }
+
+/* Divider */
+.oc-topbar-sep { width: 1px; height: 24px; background: rgba(255,255,255,.20); flex-shrink: 0; margin: 0 4px; }
+
+/* App brand */
+.oc-topbar-brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.oc-topbar-app-icon {
+  width: 30px; height: 30px; border-radius: var(--r-sm);
+  background: rgba(255,255,255,.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; color: #fff;
+  border: 1px solid rgba(255,255,255,.22);
+}
+.oc-topbar-title    { font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; }
+.oc-topbar-subtitle { font-size: 10px; color: rgba(255,255,255,.50); text-transform: uppercase; letter-spacing: .4px; }
+
+.oc-topbar-spacer { flex: 1; }
+
+/* Right icon cluster */
+.oc-topbar-right { display: flex; align-items: center; gap: 5px; }
+
+.oc-tb-btn {
+  background: none; border: none; cursor: pointer;
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(255,255,255,.78); font-size: 18px;
+  transition: background .15s, color .15s; position: relative;
+}
+.oc-tb-btn:hover { background: rgba(255,255,255,.15); color: #fff; }
+
+.oc-badge {
+  position: absolute; top: 2px; right: 2px;
+  background: #FFD700; color: var(--oc-dark);
+  font-size: 9px; font-weight: 800;
+  min-width: 16px; height: 16px; border-radius: var(--r-full);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 3px; border: 2px solid var(--oc-maroon);
+}
+
+.oc-user-chip {
+  display: flex; align-items: center; gap: var(--sp-1);
+  padding: 4px 11px 4px 4px; border-radius: var(--r-full);
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.20);
+  cursor: default; transition: background .15s;
+}
+.oc-user-chip:hover { background: rgba(255,255,255,.20); }
+.oc-user-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: #fff; color: var(--oc-maroon);
+  font-size: 11px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  text-transform: uppercase; flex-shrink: 0;
+}
+.oc-user-name { font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; }
+.oc-role-pill {
+  background: rgba(255,255,255,.17); color: rgba(255,255,255,.88);
+  padding: 1px 7px; border-radius: var(--r-full);
+  font-size: 10px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   §8  PRIMARY BANNER  (maroon · Redwood dot texture)
+       Shows on all pages except home.
+═══════════════════════════════════════════════════════════════════ */
+.oc-primary-banner {
+  position: relative; overflow: hidden;
+  min-height: var(--oc-banner-h);
+  background: linear-gradient(135deg,
+    var(--oc-maroon)     0%,
+    #5A1515              50%,
+    var(--oc-maroon-mid) 100%);
+  display: flex; align-items: center;
+  padding: 0 var(--sp-3);
+  flex-shrink: 0;
+  border-bottom: 3px solid var(--oc-maroon-light);
+}
+/* Characteristic Redwood dot-grid texture */
+.oc-primary-banner::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,.09) 1px, transparent 0);
+  background-size: 20px 20px;
+  pointer-events: none;
+}
+/* Radial glow — brand accent */
+.oc-primary-banner::after {
+  content: '';
+  position: absolute; top: -50%; right: -4%;
+  width: 280px; height: 280px;
+  background: radial-gradient(circle, rgba(199,70,52,.26) 0%, transparent 70%);
+  border-radius: 50%; pointer-events: none;
+}
+.oc-banner-inner {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%;
+}
+.oc-banner-overline {
+  font-size: 10px; font-weight: 700; color: rgba(255,255,255,.48);
+  letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 3px;
+  display: flex; align-items: center; gap: 7px;
+}
+.oc-banner-overline::before {
+  content: ''; display: block; width: 14px; height: 2px;
+  background: var(--oc-maroon-light); border-radius: 1px;
+}
+.oc-banner-title {
+  font-size: 19px; font-weight: 800; color: #fff; letter-spacing: -.3px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   §9  SMART SEARCH STRIP  (Redwood — dark header, compact→expanded)
+       Placed at the top of listing pages; maps to funnel chart below.
+═══════════════════════════════════════════════════════════════════ */
+.rw-canvas-bg {
+  background: linear-gradient(160deg, #FAF9F8 0%, #F0EDE8 60%, #E8E2DA 100%);
+  margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)) 0;
+}
+
+.rw-ss-strip {
+  background: var(--oc-dark);
+  padding: var(--sp-1) var(--sp-3);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-2); flex-wrap: wrap;
+  border-bottom: 3px solid var(--oc-maroon-light);
+  min-height: 62px;
+}
+.rw-ss-overline { font-size: 10px; font-weight: 700; color: rgba(255,255,255,.38); letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 2px; }
+.rw-ss-title    { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: -.2px; }
+.rw-ss-desc     { font-size: 11px; color: rgba(255,255,255,.38); margin-top: 2px; }
+.rw-ss-strip-left { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
+.rw-chip-row    { display: flex; align-items: center; gap: 6px; padding: 8px 14px; flex-wrap: wrap; }
+
+/* Search pill */
+.rw-ss-search-wrap {
+  position: relative; display: flex; align-items: center;
+  min-width: 240px; flex: 1; max-width: 520px;
+  background: rgba(255,255,255,.09);
+  border: 1.5px solid rgba(255,255,255,.20);
+  border-radius: var(--r-full); overflow: visible;
+  transition: background .2s, border-color .2s;
+}
+.rw-ss-search-wrap:focus-within {
+  background: rgba(255,255,255,.14);
+  border-color: rgba(255,255,255,.52);
+  box-shadow: 0 0 0 3px rgba(199,70,52,.22);
+}
+.rw-ss-search-icon { padding: 0 var(--sp-1) 0 14px; color: rgba(255,255,255,.48); font-size: 14px; flex-shrink: 0; pointer-events: none; }
+.rw-ss-tokens { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; overflow: hidden; max-width: 260px; }
+.rw-ss-token {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(199,70,52,.30); border: 1px solid rgba(199,70,52,.55);
+  border-radius: var(--r-full); padding: 2px 8px;
+  font-size: 11px; font-weight: 600; color: rgba(255,255,255,.90);
+  white-space: nowrap; flex-shrink: 0;
+}
+.rw-ss-token-x { cursor: pointer; opacity: .58; font-size: 10px; transition: opacity .15s; }
+.rw-ss-token-x:hover { opacity: 1; }
+.rw-ss-input {
+  flex: 1; min-width: 80px; background: transparent; border: none; outline: none;
+  font-size: 13px; color: rgba(255,255,255,.90); caret-color: #fff;
+  padding: 9px 14px 9px 0; font-family: var(--oc-font);
+}
+.rw-ss-input::placeholder { color: rgba(255,255,255,.33); }
+.rw-ss-clear-all { font-size: 11px; color: rgba(255,255,255,.38); cursor: pointer; padding: 0 12px; white-space: nowrap; transition: color .15s; }
+.rw-ss-clear-all:hover { color: rgba(255,255,255,.80); }
+
+/* Saved Searches button — right side of smart search strip */
+.rw-ss-saved-btn {
+  background: rgba(255,255,255,.10); border: 1.5px solid rgba(255,255,255,.22);
+  border-radius: var(--r-full); padding: 7px 13px; color: rgba(255,255,255,.78);
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+  transition: background .15s, border-color .15s; flex-shrink: 0;
+  font-family: var(--oc-font); white-space: nowrap; font-size: 12px;
+}
+.rw-ss-saved-btn:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.40); color: #fff; }
+.rw-ss-saved-panel.open { display: block !important; }
+
+/* Suggestions dropdown */
+.rw-ss-dropdown {
+  display: none; position: absolute;
+  top: calc(100% + 7px); left: 0; right: 0;
+  background: var(--oc-surface); border: 1px solid var(--oc-border);
+  border-radius: var(--r-md); box-shadow: var(--oc-shadow-lg);
+  z-index: 600; overflow: hidden; min-width: 280px;
+}
+.rw-ss-search-wrap:focus-within .rw-ss-dropdown { display: block; }
+.rw-ss-dd-section { padding: var(--sp-1) 0 4px; }
+.rw-ss-dd-section-label { font-size: 10px; font-weight: 700; color: var(--oc-text-muted); letter-spacing: .8px; text-transform: uppercase; padding: 0 14px 4px; }
+.rw-ss-dd-item { display: flex; align-items: center; gap: 10px; padding: 9px 14px; cursor: pointer; transition: background .12s; font-size: 13px; color: var(--oc-text-primary); }
+.rw-ss-dd-item:hover { background: var(--oc-maroon-pale); color: var(--oc-red); }
+.rw-ss-dd-item-icon { font-size: 13px; opacity: .45; width: 16px; }
+.rw-ss-dd-item-meta { font-size: 11px; color: var(--oc-text-muted); margin-left: auto; }
+.rw-ss-dd-divider   { height: 1px; background: var(--oc-surface-alt); margin: 4px 0; }
+
+/* ── Funnel Chart panel ─────────────────────────────── */
+.rw-funnel-panel {
+  padding: var(--sp-2) var(--sp-3);
+  background: linear-gradient(160deg, #FAF9F8 0%, #F0EDE8 100%);
+  border-bottom: 1px solid var(--oc-border);
+}
+.rw-funnel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-1); }
+.rw-funnel-title {
+  font-size: 11px; font-weight: 700; color: var(--oc-text-secondary);
+  letter-spacing: .8px; text-transform: uppercase;
+  display: flex; align-items: center; gap: var(--sp-1);
+}
+.rw-funnel-title::before { content: ''; display: inline-block; width: 14px; height: 2px; background: var(--oc-maroon-light); border-radius: 1px; }
+.rw-funnel-live-badge { display: inline-flex; align-items: center; gap: 5px; background: #F0FDF4; border: 1px solid #86EFAC; border-radius: var(--r-full); padding: 2px 8px; font-size: 10px; font-weight: 700; color: #16A34A; }
+.rw-funnel-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #16A34A; animation: rwPulse 1.8s ease-in-out infinite; }
+@keyframes rwPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.75)} }
+.rw-funnel-svg-wrap { display: flex; align-items: center; gap: var(--sp-3); overflow-x: auto; }
+.rw-funnel-svg { flex-shrink: 0; }
+.rw-funnel-legend { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 150px; }
+.rw-funnel-legend-item { display: flex; align-items: center; gap: var(--sp-1); font-size: 12px; }
+.rw-funnel-legend-dot { width: 10px; height: 10px; border-radius: var(--r-xs); flex-shrink: 0; }
+.rw-funnel-legend-label { flex: 1; font-weight: 500; color: var(--oc-text-primary); }
+.rw-funnel-legend-pct { font-weight: 700; color: var(--oc-maroon-light); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   §10  MAIN CONTENT AREA  (responsive slot · 8-px padding)
+═══════════════════════════════════════════════════════════════════ */
+.oc-main {
+  flex: 1; overflow-y: auto;
+  padding: var(--sp-3);
+  background: var(--oc-off-white);
+}
+.oc-main::-webkit-scrollbar { width: 5px; }
+.oc-main::-webkit-scrollbar-thumb { background: var(--oc-border); border-radius: 3px; }
+
+/* Responsive content slot */
+.oc-content-slot { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: var(--sp-3); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   §11  UNIVERSAL PAGE COMPONENTS
+        These classes are available globally to every child page.
+═══════════════════════════════════════════════════════════════════ */
+
+/* Page header row */
+.rw-page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-2); flex-wrap: wrap; gap: var(--sp-1); padding-top: var(--sp-2); }
+.rw-page-header-left { display: flex; align-items: center; gap: var(--sp-1); }
+.rw-page-icon { width: 40px; height: 40px; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.rw-page-title { font-size: 20px; font-weight: 800; color: var(--oc-text-primary); letter-spacing: -.3px; margin: 0; }
+
+/* Table card */
+.rw-table-card { background: var(--oc-surface); border: 1px solid var(--oc-border); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--oc-shadow-sm); }
+
+/* Status badges */
+.rw-status { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--r-full); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.rw-status--draft     { background: var(--c-draft);     color: var(--c-draft-txt); }
+.rw-status--pending   { background: var(--c-pending);   color: var(--c-pending-txt); }
+.rw-status--pending2  { background: var(--c-pending2);  color: var(--c-pending2-txt); }
+.rw-status--approved  { background: var(--c-approved);  color: var(--c-approved-txt); }
+.rw-status--rejected  { background: var(--c-rejected);  color: var(--c-rejected-txt); }
+.rw-status--cancelled { background: var(--c-cancelled); color: var(--c-cancelled-txt); }
+.rw-status--active    { background: var(--c-active);    color: var(--c-active-txt); }
+.rw-status--inactive  { background: var(--c-inactive);  color: var(--c-inactive-txt); }
+
+/* Filter chips */
+.rw-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--chip-bg); border: 1px solid var(--chip-border);
+  border-radius: var(--r-full); padding: 4px 12px;
+  font-size: 12px; font-weight: 500; color: var(--oc-text-secondary);
+  cursor: pointer; transition: background .15s, border-color .15s;
+  position: relative; user-select: none;
+}
+.rw-chip:hover { background: #E5E7EB; border-color: #9CA3AF; }
+.rw-chip.active { background: var(--chip-active-bg); border-color: var(--chip-active-border); color: var(--chip-active-txt); font-weight: 600; }
+.rw-chip-x { font-size: 10px; color: #6B7280; cursor: pointer; margin-left: 1px; }
+.rw-chip.active .rw-chip-x { color: var(--oc-red); }
+
+.rw-chip-dropdown {
+  display: none; position: absolute; top: calc(100% + 4px); left: 0;
+  min-width: 180px; background: var(--oc-surface);
+  border: 1px solid var(--oc-border); border-radius: var(--r-md);
+  box-shadow: var(--oc-shadow-md); z-index: 500; overflow: hidden;
+}
+.rw-chip-dropdown.open { display: block; }
+.rw-chip-dropdown-list { max-height: 220px; overflow-y: auto; }
+.rw-chip-option { padding: var(--sp-1) 14px; font-size: 13px; color: var(--oc-text-primary); cursor: pointer; transition: background .1s; }
+.rw-chip-option:hover   { background: var(--oc-maroon-pale); color: var(--oc-red); }
+.rw-chip-option.selected{ background: var(--oc-maroon-pale); color: var(--oc-red); font-weight: 600; }
+
+/* Search bar (legacy compat wrapper) */
+.rw-search-bar { background: var(--oc-surface); border-radius: var(--r-md); padding: 14px 18px; margin-bottom: var(--sp-2); border: 1px solid var(--oc-border); box-shadow: var(--oc-shadow-xs); }
+.rw-search-label { font-size: 10px; font-weight: 700; color: var(--oc-text-muted); letter-spacing: .8px; text-transform: uppercase; margin-bottom: var(--sp-1); }
+
+/* Filter bar (legacy compat) */
+.rw-filter-bar { background: var(--oc-surface); border: 1px solid var(--oc-border); border-radius: var(--r-md); padding: 14px 18px; display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: flex-end; margin-bottom: var(--sp-2); box-shadow: var(--oc-shadow-xs); }
+.rw-filter-item { display: flex; flex-direction: column; }
+.rw-filter-label { font-size: 10px; font-weight: 700; color: var(--oc-text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .5px; }
+
+/* Invite / info box */
+.oc-invite-box { background: #ECFDF5; border: 1px solid #6EE7B7; border-left: 4px solid #16A34A; border-radius: var(--r-md); padding: var(--sp-2); margin-top: var(--sp-1); }
+.oc-invite-token { font-family: monospace; font-size: 14px; font-weight: 600; background: #fff; border: 1px solid var(--oc-border); border-radius: var(--r-sm); padding: var(--sp-1) 12px; word-break: break-all; display: block; margin: var(--sp-1) 0; }
+.oc-invite-link  { font-size: 13px; color: var(--oc-text-secondary); word-break: break-all; }
+
+/* Dialog */
+.oc-reject-dialog-body { padding: var(--sp-1) 0; }
+.oc-rc-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+/* Config sub-bar */
+.oc-config-sub-bar { display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-1) var(--sp-3); background: var(--oc-surface); border-bottom: 1px solid var(--oc-border); min-height: 48px; }
+</style>
+
+
+
+<!-- ── Nav Overlay ──────────────────────────────────────────── -->
+<div id="ocNavOverlay" class="oc-nav-overlay"
+     on-click="[[$listeners.closeNavDrawer]]"></div>
+
+<!-- ── Left Navigation Drawer ──────────────────────────────── -->
+<oj-bind-if test="[[ $application.variables.isLoggedIn ]]">
+  <div id="ocNavDrawer" class="oc-nav-drawer">
+
+    <div class="oc-nav-header">
+      <div class="oc-nav-header-brand">
+        <div class="oc-nav-header-logo">RM</div>
+        <div>
+          <div class="oc-nav-header-title">Revenue Management</div>
+          <div class="oc-nav-header-sub">Oracle O2C Platform</div>
+        </div>
+      </div>
+      <button class="oc-nav-close-btn" on-click="[[$listeners.closeNavDrawer]]">&#10005;</button>
+    </div>
+
+    <div class="oc-nav-body oj-applayout-content">
+
+      <div class="oc-nav-section-label">Main</div>
+      <div class="oc-nav-item" on-click="[[$listeners.navHome]]"
+           :class="[[ $application.variables.activeNav === 'main-start' ? 'active' : '' ]]">
+        <span class="oc-nav-icon oj-ux-ico-home"></span> Home
+      </div>
+
+      <oj-bind-if test="[[ $application.variables.currentRole === 'Admin' ]]">
+        <div class="oc-nav-item" on-click="[[$listeners.navConfiguration]]"
+             :class="[[ $application.variables.activeNav === 'configuration' ? 'active' : '' ]]">
+          <span class="oc-nav-icon oj-ux-ico-settings"></span> Configuration
+        </div>
+      </oj-bind-if>
+
+      <div class="oc-nav-section-label">Billing</div>
+      <div class="oc-nav-item" on-click="[[$listeners.navVolume]]"
+           :class="[[ $application.variables.activeNav === 'main-volume' ? 'active' : '' ]]">
+        <span class="oc-nav-icon oj-ux-ico-currency"></span> Volume Rate Cards
+      </div>
+
+      <div class="oc-nav-section-label">Analytics</div>
+      <div class="oc-nav-item" on-click="[[$listeners.navRevenueCalc]]"
+           :class="[[ $application.variables.activeNav === 'main-revenue-calc' ? 'active' : '' ]]">
+        <span class="oc-nav-icon oj-ux-ico-chart-bar"></span> Revenue Calculation
+      </div>
+
+      <oj-bind-if test="[[ $application.variables.currentRole === 'Admin' ]]">
+        <div class="oc-nav-section-label">Admin</div>
+        <div class="oc-nav-item" on-click="[[$listeners.navUsers]]"
+             :class="[[ $application.variables.activeNav === 'main-users' ? 'active' : '' ]]">
+          <span class="oc-nav-icon oj-ux-ico-people"></span> Users
+        </div>
+      </oj-bind-if>
+
+    </div>
+
+    <div class="oc-nav-footer">
+      <div class="oc-nav-user-row">
+        <div class="oc-nav-avatar">
+          <oj-bind-text value="[[ ($application.variables.userName || '').split(' ').map(function(w){return w.charAt(0)}).join('').substring(0,2).toUpperCase() ]]"></oj-bind-text>
+        </div>
+        <div style="flex:1; min-width:0;">
+          <div class="oc-nav-user-name">
+            <oj-bind-text value="[[ $application.variables.userName ]]"></oj-bind-text>
+          </div>
+          <div class="oc-nav-role-pill">
+            <oj-bind-text value="[[ $application.variables.currentRole ]]"></oj-bind-text>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</oj-bind-if>
+
+<!-- ════════════════════════════════════════════════════════════════
+     MAIN SHELL
+════════════════════════════════════════════════════════════════ -->
+<div class="oc-shell">
+  <div class="oc-right-panel">
+
+    <!-- ══ TOPBAR ══════════════════════════════════════════════ -->
+    <div class="oc-topbar">
+
+      <!-- LEFT: hamburger (login-gated) -->
+      <oj-bind-if test="[[ $application.variables.isLoggedIn ]]">
+        <div class="oc-nav-toggle" on-click="[[$listeners.openNavDrawer]]" title="Navigation menu">
+          <span></span><span></span><span></span>
+        </div>
+      </oj-bind-if>
+
+      <!-- Oracle ring logo -->
+      <div class="oc-topbar-oracle">
+        <!-- Oracle "O" ring — inline SVG, no external resource needed -->
+        <svg class="oc-topbar-oracle-ring" width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="13" cy="13" r="11" stroke="white" stroke-width="2.4"/>
+          <circle cx="13" cy="13" r="4.5" fill="white"/>
+        </svg>
+        <div class="oc-topbar-wordmark">
+          <span class="oc-topbar-wordmark-name">ORACLE</span>
+          <span class="oc-topbar-wordmark-sub">Revenue Management</span>
+        </div>
+      </div>
+
+      <div class="oc-topbar-sep"></div>
+
+      <!-- App brand -->
+      <div class="oc-topbar-brand">
+        <div class="oc-topbar-app-icon">RM</div>
+        <div>
+          <div class="oc-topbar-title">Oracle O2C</div>
+        </div>
+      </div>
+
+      <div class="oc-topbar-spacer"></div>
+
+      <!-- RIGHT: home · bell · profile · logout -->
+      <div class="oc-topbar-right">
+        <oj-bind-if test="[[ $application.variables.isLoggedIn ]]">
+
+          <button class="oc-tb-btn" on-click="[[$listeners.navHome]]" title="Home">
+            <span class="oj-ux-ico-home"></span>
+          </button>
+
+          <button class="oc-tb-btn" title="Notifications">
+            <span class="oj-ux-ico-notification"></span>
+            <oj-bind-if test="[[ $variables.notificationCount > 0 ]]">
+              <span class="oc-badge">
+                <oj-bind-text value="[[ $variables.notificationCount ]]"></oj-bind-text>
+              </span>
+            </oj-bind-if>
+          </button>
+
+          <button class="oc-tb-btn" on-click="[[$listeners.doLogout]]" title="Sign out">
+            <span style="font-size:16px;">&#x23FB;</span>
+          </button>
+
+        </oj-bind-if>
+      </div>
+      <div class="rw-funnel-live-badge">
+        <div class="rw-funnel-live-dot"></div>
+        Live
+      
+      </div>
+    </div>
+
+    <!-- ══ PRIMARY BANNER  (maroon · dot texture · all non-home pages) ══ -->
+    <oj-bind-if test="[[ $application.variables.isLoggedIn && $application.variables.activeNav !== 'main-start' && $application.variables.activeNav !== '' ]]">
+      <div class="oc-primary-banner">
+        <div class="oc-banner-inner">
+          <div>
+            <div class="oc-banner-overline">Oracle Revenue Management</div>
+            <div class="oc-banner-title">
+              <oj-bind-if test="[[ $application.variables.activeNav === 'main-volume' ]]">Volume Rate Cards</oj-bind-if>
+              <oj-bind-if test="[[ $application.variables.activeNav === 'main-revenue-calc' ]]">Revenue Calculations</oj-bind-if>
+              <oj-bind-if test="[[ $application.variables.activeNav === 'main-users' ]]">User Management</oj-bind-if>
+              <oj-bind-if test="[[ $application.variables.activeNav === 'configuration' ]]">Configuration</oj-bind-if>
+            </div>
+          </div>
+        </div>
+      </div>
+    </oj-bind-if>
+
+    <!-- ── Config sub-bar ──────────────────────────────────── -->
+    <oj-bind-if test="[[ $application.variables.isLoggedIn && $application.variables.activeNav === 'configuration' ]]">
+      <div class="oc-config-sub-bar">
+        <oj-select-single
+          data="[[ $variables.configCategoryADP ]]"
+          value="{{ $variables.configCategory }}"
+          item-text="label"
+          on-value-changed="[[$listeners.configCategoryChanged]]"
+          style="width:200px; min-width:200px;">
+        </oj-select-single>
+        <oj-bind-if test="[[ $variables.configCategory === 'catalogue' ]]">
+          <oj-select-single
+            data="[[ $variables.catalogueSubADP ]]"
+            value="{{ $variables.catalogueSubPage }}"
+            item-text="label"
+            on-value-changed="[[$listeners.catalogueSubChanged]]"
+            style="width:150px; min-width:150px;">
+          </oj-select-single>
+        </oj-bind-if>
+      </div>
+    </oj-bind-if>
+
+    <!-- ══ MAIN CONTENT AREA — responsive 8-px-grid slot ══ -->
+    <div class="oc-main">
+      <oj-bind-if test="[[ $application.variables.isLoggedIn ]]">
+        <oj-sp-messages-banner
+          data="[[ $variables.messagesBannerADP ]]"
+          on-sp-close="[[$listeners.messagesBannerSpClose]]">
+        </oj-sp-messages-banner>
+        <oj-sp-messages-toast
+          primary-text="[[ $variables.messageToast ]]"
+          id="messageToast">
+        </oj-sp-messages-toast>
+      </oj-bind-if>
+
+      <div class="oc-content-slot">
+        <oj-vb-content id="vbRouterContent" config="[[vbRouterFlow]]">
+        </oj-vb-content>
+      </div>
+    </div>
+
+  </div><!-- /.oc-right-panel -->
+</div><!-- /.oc-shell -->

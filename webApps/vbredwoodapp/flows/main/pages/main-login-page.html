@@ -1,0 +1,176 @@
+<!-- Copyright (c) 2025, Oracle and/or its affiliates. Redwood Theme Applied. -->
+
+<style>
+  /* Oracle Redwood Login Page */
+  .rw-login-bg {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(150deg, #1D1916 0%, #312D2A 45%, #4D2820 100%);
+    position: relative; overflow: hidden;
+  }
+  .rw-login-bg::before {
+    content: '';
+    position: absolute; top: -20%; right: -15%;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(199,70,52,0.18) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .rw-login-bg::after {
+    content: '';
+    position: absolute; bottom: -20%; left: -10%;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(199,70,52,0.10) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+
+  .rw-login-card {
+    background: #FFFFFF;
+    border-radius: 20px;
+    padding: 48px 44px;
+    width: 100%; max-width: 440px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.45);
+    position: relative; z-index: 1;
+  }
+
+  /* Logo / Brand */
+  .rw-login-brand {
+    text-align: center; margin-bottom: 28px;
+  }
+  .rw-login-oracle-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #C74634; color: #fff;
+    border-radius: 12px; padding: 10px 20px;
+    font-size: 13px; font-weight: 800;
+    letter-spacing: 0.8px; text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .rw-login-oracle-badge svg { width: 20px; height: 20px; }
+  .rw-login-title {
+    font-size: 22px; font-weight: 800; color: #1D1916;
+    margin: 0 0 4px 0; letter-spacing: -0.3px;
+  }
+  .rw-login-subtitle {
+    font-size: 13px; color: #5C5450; margin: 0;
+  }
+
+  /* Divider */
+  .rw-login-divider {
+    height: 1px; background: #E0D9D3; margin: 24px 0;
+  }
+
+  /* Fields */
+  .rw-field { margin-bottom: 18px; }
+  .rw-field-label {
+    display: block; font-size: 12px; font-weight: 700;
+    color: #3E3632; margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  /* Error banner */
+  .rw-error-banner {
+    background: #FFF1EF; color: #9E2E1E;
+    border: 1px solid #F5C4BC; border-left: 4px solid #C74634;
+    border-radius: 8px; padding: 10px 14px;
+    font-size: 13px; margin-bottom: 16px; display: none;
+    align-items: center; gap: 8px;
+  }
+  .rw-error-banner.visible { display: flex; }
+
+  /* Sign in button */
+  .rw-login-btn {
+    width: 100%; padding: 13px;
+    background: #C74634; color: #FFFFFF;
+    border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.2px;
+    transition: background 0.2s, box-shadow 0.2s;
+    margin-top: 6px;
+  }
+  .rw-login-btn:hover {
+    background: #9E2E1E;
+    box-shadow: 0 4px 16px rgba(199,70,52,0.35);
+  }
+  .rw-login-btn:disabled {
+    background: #B0A8A4; cursor: not-allowed; box-shadow: none;
+  }
+
+  /* Footer link */
+  .rw-login-footer-link {
+    display: block; text-align: center;
+    margin-top: 20px; font-size: 13px;
+    color: #C74634; cursor: pointer;
+    text-decoration: none; font-weight: 600;
+    transition: color 0.15s;
+  }
+  .rw-login-footer-link:hover { color: #9E2E1E; text-decoration: underline; }
+
+  .rw-login-oracle-footer {
+    text-align: center; margin-top: 32px;
+    font-size: 11px; color: rgba(255,255,255,0.35);
+    letter-spacing: 0.3px;
+  }
+</style>
+
+<div class="rw-login-bg">
+  <div>
+    <div class="rw-login-card">
+      <!-- Brand -->
+      <div class="rw-login-brand">
+        <div class="rw-login-oracle-badge">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          O2C
+        </div>
+        <h1 class="rw-login-title">Revenue Management</h1>
+        <p class="rw-login-subtitle">Oracle O2C Platform — Sign in to continue</p>
+      </div>
+
+      <div class="rw-login-divider"></div>
+
+      <!-- Error -->
+      <div id="loginError" class="rw-error-banner">
+        <span class="oj-ux-ico-warning" style="font-size:16px; flex-shrink:0;"></span>
+        <oj-bind-text value="[[ $variables.errorMessage ]]"></oj-bind-text>
+      </div>
+
+      <!-- Email -->
+      <div class="rw-field">
+        <label class="rw-field-label" for="loginEmail">User ID / Email</label>
+        <oj-input-text id="loginEmail"
+          value="{{ $variables.email }}"
+          placeholder="you@company.com"
+          on-keyup="[[ function(e){ if(e.key==='Enter') $page.actionChains.loginChain() } ]]">
+        </oj-input-text>
+      </div>
+
+      <!-- Password -->
+      <div class="rw-field">
+        <label class="rw-field-label" for="loginPassword">Password</label>
+        <oj-input-password id="loginPassword"
+          value="{{ $variables.password }}"
+          placeholder="Enter your password"
+          on-keyup="[[ function(e){ if(e.key==='Enter') $page.actionChains.loginChain() } ]]">
+        </oj-input-password>
+      </div>
+
+      <!-- Button -->
+      <oj-bind-if test="[[ $variables.isLoggingIn ]]">
+        <button class="rw-login-btn" disabled>
+          Signing in&hellip;
+        </button>
+      </oj-bind-if>
+      <oj-bind-if test="[[ !$variables.isLoggingIn ]]">
+        <button class="rw-login-btn" on-click="[[$listeners.doLogin]]">
+          Sign In
+        </button>
+      </oj-bind-if>
+
+      <a class="rw-login-footer-link" on-click="[[$listeners.goToSetPassword]]">
+        Received an invite? Set your password
+      </a>
+    </div>
+
+    <div class="rw-login-oracle-footer">
+      &copy; 2025 Oracle Corporation. All rights reserved.
+    </div>
+  </div>
+</div>

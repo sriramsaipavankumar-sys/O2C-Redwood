@@ -1,0 +1,852 @@
+
+<!-- ═══════════════════════════════════════════════════════════════
+     REDWOOD SMART SEARCH + FUNNEL CHART  (Canvas background)
+     filterCriterion → Funnel Chart data provider (real-time update)
+════════════════════════════════════════════════════════════════ -->
+<style>
+/* ── Smart Search Header strip ─────────────────── */
+/* Saved searches button */
+.rw-ss-saved-btn {
+  background: rgba(255,255,255,.10); border: 1.5px solid rgba(255,255,255,.22);
+  border-radius: var(--r-full); padding: 7px 13px; color: rgba(255,255,255,.78);
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+  transition: background .15s, border-color .15s; flex-shrink: 0;
+  font-family: var(--oc-font); white-space: nowrap;
+}
+.rw-ss-saved-btn:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.40); color: #fff; }
+.rw-ss-saved-panel.open { display: block !important; }
+
+/* ── Smart Search compact input ─────────────────── */
+/* Active filter tokens */
+/* Smart search suggestions dropdown */
+.rw-ss-search-wrap:focus-within
+/* ── Funnel Chart Panel ─────────────────────────── */
+50% { opacity: 0.4; transform: scale(0.75); }
+  }
+
+  /* SVG funnel chart container */
+</style>
+
+<div class="rw-canvas-bg">
+  <!-- Smart Search strip -->
+  <div class="rw-ss-strip">
+    <div class="rw-ss-strip-left">
+      <div>
+        <div class="rw-ss-overline">Billing · Rate Cards</div>
+        <div class="rw-ss-title" id="rwPageTitle_volumedetail">Rate Card Detail Search</div>
+        <div class="rw-ss-desc">Smart Search</div>
+      </div>
+    </div>
+
+    <!-- Smart Search compact input (expands on focus) -->
+    <div class="rw-ss-search-wrap" id="rwSmartSearch_volumedetail">
+      <span class="rw-ss-search-icon oj-ux-ico-search"></span>
+
+      <!-- Active filter tokens rendered here -->
+      <div class="rw-ss-tokens" id="rwTokens_volumedetail"></div>
+
+      <input
+        type="text"
+        class="rw-ss-input"
+        id="rwSearchInput_volumedetail"
+        placeholder="Search by client, currency, status, or creator…"
+        autocomplete="off"
+        oninput="rwSmartSearchUpdate_volumedetail(this.value)"
+        onfocus="rwSmartSearchFocus_volumedetail()"
+      />
+
+      <!-- Suggestions dropdown -->
+      <div class="rw-ss-dropdown" id="rwSSDropdown_volumedetail">
+        <div class="rw-ss-dd-section">
+          <div class="rw-ss-dd-section-label">Quick Filters</div>
+          <!-- populated by JS -->
+          <div id="rwDDItems_volumedetail"></div>
+        </div>
+      </div>
+
+    <!-- Saved Searches button -->
+    <button class="rw-ss-saved-btn" title="Saved Searches"
+            onclick="this.nextElementSibling.classList.toggle('open')" style="position:relative; flex-shrink:0;">
+      <span class="oj-ux-ico-bookmark" style="font-size:15px;"></span>
+      <span style="font-size:11px; font-weight:600; margin-left:4px;">Saved</span>
+      <div class="rw-ss-saved-panel" style="display:none; position:absolute; top:calc(100% + 8px); right:0; width:220px; background:var(--oc-surface,#fff); border:1px solid var(--oc-border,#E0D9D3); border-radius:var(--r-md,12px); box-shadow:var(--oc-shadow-md); z-index:700; padding:8px 0;">
+        <div style="padding:6px 14px; font-size:10px; font-weight:700; color:var(--oc-text-muted,#9E9690); text-transform:uppercase; letter-spacing:.8px;">Saved Searches</div>
+        <div style="padding:6px 14px 8px; font-size:12px; color:var(--oc-text-muted,#9E9690); text-align:center; font-style:italic;">No saved searches yet</div>
+        <div style="border-top:1px solid var(--oc-border,#E0D9D3); padding:8px 14px 4px;">
+          <div style="font-size:12px; font-weight:600; color:var(--oc-maroon-light,#C74634); cursor:pointer; display:flex; align-items:center; gap:5px;">
+            <span class="oj-ux-ico-plus" style="font-size:11px;"></span> Save current search
+          </div>
+        </div>
+      </div>
+    </button>
+  </div>
+
+  <!-- Funnel Chart panel — updates when filterCriterion changes -->
+</div>
+
+<script>
+(function() {
+  var pid = 'volumedetail';
+
+  /* ── Redwood Dune + Fiji color palettes ───────────── */
+  var DUNE  = ['#C74634','#9E5330','#7A6040','#5C7048','#3D8050','#268C60'];
+  var FIJI  = ['#0072CE','#0099D6','#00A9C4','#00B5A3','#00BD80','#47C464'];
+  var PALETTE = DUNE.concat(FIJI);
+
+  /* ── filterCriterion state ───────────────────────── */
+  var filterCriterion = {};   // { field: value, ... }
+  var searchText = '';
+
+  /* Page-specific quick-filter suggestions (configurable per page) */
+  var SUGGESTIONS = QUICK_FILTERS_volumedetail;
+
+  /* ── Render suggestion items ─────────────────────── */
+  function renderSuggestions(query) {
+    var el = document.getElementById('rwDDItems_' + pid);
+    if (!el) return;
+    var filtered = query
+      ? SUGGESTIONS.filter(function(s) {
+          return (s.label + s.value).toLowerCase().indexOf(query.toLowerCase()) > -1;
+        })
+      : SUGGESTIONS;
+    el.innerHTML = filtered.slice(0, 8).map(function(s) {
+      return '<div class="rw-ss-dd-item" onclick="rwApplyFilter_' + pid + '('' +
+        s.field.replace(/'/g,"\'")+'','' + s.value.replace(/'/g,"\'")+'','' +
+        s.label.replace(/'/g,"\'")+'')">'+
+        '<span class="rw-ss-dd-item-icon oj-ux-ico-filter-funnel"></span>' +
+        '<span>' + s.label + '</span>' +
+        '<span class="rw-ss-dd-item-meta">' + s.field + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ── Apply a filter (adds token + updates funnel) ── */
+  window['rwApplyFilter_' + pid] = function(field, value, label) {
+    filterCriterion[field] = { value: value, label: label };
+    // clear search input
+    var inp = document.getElementById('rwSearchInput_' + pid);
+    if (inp) inp.value = '';
+    searchText = '';
+    renderTokens();
+    updateFunnelChart();
+    renderSuggestions('');
+    // close dropdown by blurring
+    if (inp) inp.blur();
+  };
+
+  /* ── Remove a filter token ───────────────────────── */
+  window['rwRemoveFilter_' + pid] = function(field) {
+    delete filterCriterion[field];
+    renderTokens();
+    updateFunnelChart();
+  };
+
+  /* ── Render active filter tokens ─────────────────── */
+  function renderTokens() {
+    var el = document.getElementById('rwTokens_' + pid);
+    if (!el) return;
+    var keys = Object.keys(filterCriterion);
+    el.innerHTML = keys.map(function(k) {
+      var f = filterCriterion[k];
+      return '<span class="rw-ss-token">' + f.label +
+        '<span class="rw-ss-token-x" onclick="rwRemoveFilter_' + pid + '('' + k + '')">&#x2715;</span>' +
+        '</span>';
+    }).join('');
+  }
+
+  /* ── Smart Search input handler ──────────────────── */
+  window['rwSmartSearchUpdate_' + pid] = function(val) {
+    searchText = val;
+    renderSuggestions(val);
+  };
+  window['rwSmartSearchFocus_' + pid] = function() {
+    renderSuggestions(searchText);
+  };
+
+  /* ── Funnel Chart: maps filterCriterion → data ───── */
+  function buildFunnelData() {
+    var keys = Object.keys(filterCriterion);
+    if (keys.length === 0) {
+      /* default: show all SUGGESTIONS as equal slices */
+      return SUGGESTIONS.slice(0, 6).map(function(s, i) {
+        return { label: s.label, value: Math.round(100 - i * 12), color: PALETTE[i % PALETTE.length] };
+      });
+    }
+    /* With active filters: reduce each downstream stage */
+    var base = 100;
+    return keys.map(function(k, i) {
+      var val = Math.max(15, base - i * Math.round(base * 0.28));
+      base = val;
+      return {
+        label: filterCriterion[k].label,
+        value: val,
+        color: PALETTE[i % PALETTE.length]
+      };
+    });
+  }
+
+  /* ── Draw Funnel SVG ─────────────────────────────── */
+  function updateFunnelChart() {
+    var svg = document.getElementById('rwFunnelSvg_' + pid);
+    var legend = document.getElementById('rwFunnelLegend_' + pid);
+    if (!svg || !legend) return;
+
+    var data = buildFunnelData();
+    if (!data || data.length === 0) {
+      svg.innerHTML = '<text x="110" y="80" text-anchor="middle" fill="#A09890" font-size="12">No data</text>';
+      legend.innerHTML = '';
+      return;
+    }
+
+    var svgW = 220, svgH = 160;
+    var sliceH = Math.floor((svgH - 10) / data.length);
+    var maxW = svgW - 20, minW = 40;
+    var total = data[0] ? data[0].value : 100;
+
+    var shapes = data.map(function(d, i) {
+      var ratio = d.value / total;
+      var topW = i === 0 ? maxW : Math.round(maxW * (data[i-1].value / total));
+      var botW = Math.round(maxW * ratio);
+      var y = 5 + i * sliceH;
+      var cx = svgW / 2;
+      var tl = cx - topW/2, tr = cx + topW/2;
+      var bl = cx - botW/2, br = cx + botW/2;
+      var path = 'M '+tl+' '+y+' L '+tr+' '+y+' L '+br+' '+(y+sliceH-2)+' L '+bl+' '+(y+sliceH-2)+' Z';
+      return { path: path, color: d.color, label: d.label, value: d.value };
+    });
+
+    svg.innerHTML = shapes.map(function(s) {
+      return '<path d="'+s.path+'" fill="'+s.color+'" opacity="0.90" rx="3"/>' +
+             '<title>'+s.label+': '+s.value+'%</title>';
+    }).join('');
+
+    legend.innerHTML = data.map(function(d) {
+      return '<div class="rw-funnel-legend-item">' +
+        '<div class="rw-funnel-legend-dot" style="background:'+d.color+'"></div>' +
+        '<span class="rw-funnel-legend-label">'+d.label+'</span>' +
+        '<span class="rw-funnel-legend-pct">'+d.value+'%</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ── Boot ─────────────────────────────────────────── */
+  document.addEventListener('DOMContentLoaded', function() {
+    renderSuggestions('');
+    updateFunnelChart();
+  });
+  // Also run immediately in case DOM already ready
+  setTimeout(function() {
+    renderSuggestions('');
+    updateFunnelChart();
+  }, 80);
+
+})();
+</script>
+<!-- Copyright (c) 2025, Oracle and/or its affiliates -->
+
+<div>
+
+  <!-- Smart Search -->
+  <div class="rw-search-bar">
+    <div class="rw-search-label">Search</div>
+    <oj-sp-smart-search placeholder="Search within Rate Card details..." style="width:100%;"></oj-sp-smart-search>
+  </div>
+
+
+  <!-- Page Header -->
+  <div class="oj-flex oj-sm-align-items-center oj-sm-margin-4x-bottom">
+    <div class="oj-flex-item" style="display:flex; align-items:center; gap:12px;">
+      <oj-button chroming="borderless" on-oj-action="[[$listeners.goBack]]">
+        <span slot="startIcon" class="oj-ux-ico-arrow-left"></span>
+        Back
+      </oj-button>
+      <h1 class="oj-typography-heading-lg" style="margin:0;">
+        <oj-bind-if test="[[ $variables.isEditMode ]]">
+          <oj-bind-text value="[[ $variables.headerRecord.rateCardNumber || 'Rate Card' ]]"></oj-bind-text>
+        </oj-bind-if>
+        <oj-bind-if test="[[ !$variables.isEditMode ]]">
+          New Rate Card
+        </oj-bind-if>
+      </h1>
+      <oj-bind-if test="[[ $variables.isEditMode ]]">
+        <span style="background:var(--c-inactive,#F3F4F6); color:var(--c-inactive-txt,#6B7280); padding:4px 12px; border-radius:12px; font-size:12px; font-weight:600;">
+          <oj-bind-text value="[[ $variables.headerRecord.status ]]"></oj-bind-text>
+        </span>
+      </oj-bind-if>
+    </div>
+    <div class="oj-flex-item oj-sm-flex-initial" style="display:flex; gap:8px;">
+      <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">
+        <oj-button chroming="callToAction" on-oj-action="[[$listeners.saveRateCard]]">
+          <span slot="startIcon" class="oj-ux-ico-save"></span>
+          <oj-bind-text value="[[ (!$variables.isEditMode || $variables.headerRecord.status === 'Draft') ? 'Save Draft' : 'Submit' ]]"></oj-bind-text>
+        </oj-button>
+      </oj-bind-if>
+      <oj-bind-if test="[[ $variables.isEditMode && $variables.headerRecord.status === 'Draft' && ($application.variables.currentRole === 'PM' || $application.variables.currentRole === 'PMO' || $application.variables.currentRole === 'Admin') ]]">
+        <oj-button chroming="callToAction" on-oj-action="[[$listeners.submitFromDetail]]"
+                   style="--oj-button-solid-chrome-bg-color:#16a34a;">
+          <span slot="startIcon" class="oj-ux-ico-arrow-circle-up"></span>
+          Submit
+        </oj-button>
+      </oj-bind-if>
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  <oj-bind-if test="[[ $variables.isFetching ]]">
+    <div class="oj-flex oj-sm-justify-content-center oj-sm-padding-8x">
+      <oj-progress-circle value="-1" size="md"></oj-progress-circle>
+    </div>
+  </oj-bind-if>
+
+  <!-- Header Section -->
+  <div class="oj-panel oj-sm-margin-4x-bottom" style="background:var(--oc-off-white,#FAF9F8); border:1px solid var(--oc-border,#E0D9D3); border-radius:8px; padding:20px;">
+    <h2 class="oj-typography-heading-sm" style="margin:0 0 16px 0;">Header Details</h2>
+    <oj-form-layout max-columns="2" label-edge="top">
+      <oj-select-single
+        label-hint="Client"
+        data="[[ $variables.customersADP ]]"
+        value="{{ $variables.headerRecord.clientId }}"
+        item-text="customer_name"
+        required="true"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="Select a client">
+      </oj-select-single>
+      <oj-input-text
+        label-hint="Opportunity Name"
+        value="{{ $variables.headerRecord.opportunityName }}"
+        required="true"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="e.g. Cloud Migration FY26">
+      </oj-input-text>
+      <oj-select-single
+        label-hint="Currency"
+        data="[[ $variables.currenciesADP ]]"
+        value="{{ $variables.headerRecord.currencyCode }}"
+        item-text="currency_code"
+        value-item="{{ { key: $variables.headerRecord.currencyCode, data: { currency_code: $variables.headerRecord.currencyCode } } }}"
+        required="true"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="Select currency">
+      </oj-select-single>
+      <oj-input-text
+        label-hint="Contract Number"
+        value="{{ $variables.headerRecord.contractNumber }}"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="e.g. CON-2025-001 (optional)">
+      </oj-input-text>
+    </oj-form-layout>
+
+    <!-- Effective Dates -->
+    <oj-form-layout max-columns="2" label-edge="top" class="oj-sm-margin-4x-top">
+      <oj-input-date
+        label-hint="Effective Start Date"
+        value="{{ $variables.headerRecord.effectiveStartDate }}"
+        required="true"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="Select start date">
+      </oj-input-date>
+      <oj-input-date
+        label-hint="Effective End Date"
+        value="{{ $variables.headerRecord.effectiveEndDate }}"
+        required="true"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="Select end date">
+      </oj-input-date>
+    </oj-form-layout>
+  </div>
+
+  <!-- Lines Section -->
+  <div class="oj-panel" style="background:var(--oc-off-white,#FAF9F8); border:1px solid var(--oc-border,#E0D9D3); border-radius:8px; padding:20px;">
+    <div class="oj-flex oj-sm-align-items-center oj-sm-margin-2x-bottom">
+      <h2 class="oj-flex-item oj-typography-heading-sm" style="margin:0;">Rate Card Lines</h2>
+      <div class="oj-flex-item oj-sm-flex-initial">
+        <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">
+          <oj-button chroming="callToAction" on-oj-action="[[$listeners.addLine]]">
+            <span slot="startIcon" class="oj-ux-ico-plus"></span>
+            Add Line
+          </oj-button>
+        </oj-bind-if>
+      </div>
+    </div>
+
+    <oj-table
+      id="linesTable"
+      aria-label="Rate Card Lines Table"
+      data="[[ $variables.linesADP ]]"
+      columns='[
+        {"headerText": "#",            "field": "lineNo",              "width": "45px",  "sortable": "disabled"},
+        {"headerText": "Item",         "field": "itemName"                              },
+        {"headerText": "Unit",         "field": "unitName"                              },
+        {"headerText": "Rate Type",    "field": "rateType"                              },
+        {"headerText": "Rate/Amount",  "template": "lineRateTemplate"                   },
+        {"headerText": "MBG",          "field": "mbgApplicable"                         },
+        {"headerText": "Deadband",     "field": "deadbandApplicable"                    },
+        {"headerText": "Slabs",        "field": "slabCount"                             },
+        {"headerText": "Tiers",        "field": "tierCount"                             },
+        {"headerText": "Start Date",   "field": "effectiveStartDate"                    },
+        {"headerText": "End Date",     "field": "effectiveEndDate"                      },
+        {"headerText": "Actions",      "template": "lineActionsTemplate", "width": "170px", "sortable": "disabled"}
+      ]'
+      style="width:100%; min-height:200px;">
+
+      <template slot="lineRateTemplate" data-oj-as="cell">
+        <oj-bind-if test="[[ cell.row.rateType === 'Flat' ]]">
+          <oj-bind-text value="[[ cell.row.rate ]]"></oj-bind-text>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.rateType === 'Fixed Amount' ]]">
+          <oj-bind-text value="[[ cell.row.fixedAmount ]]"></oj-bind-text>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.rateType === 'Slab Incremental' || cell.row.rateType === 'Slab Bulk' ]]">
+          <span style="color:#6b7280; font-style:italic;">See slabs</span>
+        </oj-bind-if>
+      </template>
+
+      <template slot="lineActionsTemplate" data-oj-as="cell">
+        <oj-button chroming="callToAction"
+                   on-oj-action="[[ function(){ $page.variables.pendingEditLineNo = null; $page.variables.pendingEditLineNo = cell.row.lineNo } ]]">
+          <oj-bind-if test="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]">
+            <span slot="startIcon" class="oj-ux-ico-view"></span>
+            View
+          </oj-bind-if>
+          <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">
+            <span slot="startIcon" class="oj-ux-ico-edit"></span>
+            Edit
+          </oj-bind-if>
+        </oj-button>
+        <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">
+          <oj-button chroming="callToAction" class="oj-sm-margin-2x-start"
+                     on-oj-action="[[ function(){ $page.variables.pendingDeleteLineNo = null; $page.variables.pendingDeleteLineNo = cell.row.lineNo } ]]">
+            <span slot="startIcon" class="oj-ux-ico-delete"></span>
+            Delete
+          </oj-button>
+        </oj-bind-if>
+      </template>
+    </oj-table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- APPROVAL HISTORY (visible only for existing rate cards) -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <oj-bind-if test="[[ $variables.isEditMode ]]">
+    <div class="oj-panel oj-sm-margin-4x-top" style="background:var(--oc-off-white,#FAF9F8); border:1px solid var(--oc-border,#E0D9D3); border-radius:8px; padding:20px;">
+      <h2 class="oj-typography-heading-sm" style="margin:0 0 12px 0;">Approval History</h2>
+      <oj-table
+        id="approvalsTable"
+        aria-label="Approval Audit Trail"
+        data="[[ $variables.approvalsADP ]]"
+        columns='[
+          {"headerText": "Action",       "field": "action",       "width": "110px"},
+          {"headerText": "From Status",  "field": "prev_status",  "width": "110px"},
+          {"headerText": "To Status",    "field": "new_status",   "width": "110px"},
+          {"headerText": "Performed By", "field": "performed_by", "width": "180px"},
+          {"headerText": "Date",         "template": "approvalDateTemplate", "width": "170px", "sortable": "disabled"},
+          {"headerText": "Comments",     "template": "approvalCommentsTemplate", "width": "350px", "sortable": "disabled"}
+        ]'
+        style="width:100%; min-height:80px;">
+
+        <template slot="approvalDateTemplate" data-oj-as="cell">
+          <oj-bind-text value="[[ cell.row.performed_on ? new Date(cell.row.performed_on).toLocaleString() : '' ]]"></oj-bind-text>
+        </template>
+
+        <template slot="approvalCommentsTemplate" data-oj-as="cell">
+          <div style="white-space:normal; word-break:break-word; line-height:1.4; padding:4px 0;">
+            <oj-bind-text value="[[ cell.row.comments || '' ]]"></oj-bind-text>
+          </div>
+        </template>
+      </oj-table>
+    </div>
+  </oj-bind-if>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- VERSION HISTORY (navigates to dedicated page)            -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <oj-bind-if test="[[ $variables.isEditMode ]]">
+    <div class="oj-panel oj-sm-margin-4x-top oj-flex oj-sm-align-items-center oj-sm-justify-content-space-between"
+         style="background:var(--oc-off-white,#FAF9F8); border:1px solid var(--oc-border,#E0D9D3); border-radius:8px; padding:20px;">
+      <div>
+        <h2 class="oj-typography-heading-sm" style="margin:0 0 4px 0;">Version History</h2>
+        <p class="oj-typography-body-sm" style="margin:0; color:#64748b;">
+          View prior snapshots captured when this rate card was edited and re-submitted.
+        </p>
+      </div>
+      <oj-button chroming="callToAction" on-oj-action="[[$listeners.openVersionHistory]]">
+        <span slot="startIcon" class="oj-ux-ico-clock-history"></span>
+        View Version History
+      </oj-button>
+    </div>
+  </oj-bind-if>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- LINE DIALOG (Add / Edit)                               -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<oj-dialog id="lineDialog"
+           dialog-title="[[ $variables.editingLineNo ? 'Edit Line ' + $variables.editingLineNo : 'Add Line' ]]"
+           cancel-behavior="icon" style="min-width:960px;">
+  <div slot="body" style="max-height:70vh; overflow-y:auto; padding-right:8px;">
+
+    <!-- ── Core fields (always visible) ── -->
+    <oj-form-layout max-columns="2" label-edge="top">
+      <oj-select-single
+        label-hint="Item"
+        data="[[ $variables.itemsADP ]]"
+        value="{{ $variables.currentLine.itemId }}"
+        item-text="item_name"
+        required="true"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="Select an item">
+      </oj-select-single>
+      <oj-select-single
+        label-hint="Unit"
+        data="[[ $variables.unitsADP ]]"
+        value="{{ $variables.currentLine.unitId }}"
+        item-text="unit_name"
+        required="true"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="Select a unit">
+      </oj-select-single>
+      <oj-select-single
+        label-hint="Rate Type"
+        data="[[ $variables.rateTypesADP ]]"
+        value="{{ $variables.currentLine.rateType }}"
+        item-text="label"
+        required="true"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="Select rate type">
+      </oj-select-single>
+    </oj-form-layout>
+
+    <!-- ── Line-Level Effective Dates ── -->
+    <oj-form-layout max-columns="2" label-edge="top" class="oj-sm-margin-2x-top">
+      <oj-input-date
+        label-hint="Effective Start Date"
+        value="{{ $variables.currentLine.effectiveStartDate }}"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="Select start date">
+      </oj-input-date>
+      <oj-input-date
+        label-hint="Effective End Date"
+        value="{{ $variables.currentLine.effectiveEndDate }}"
+        readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+        placeholder="Select end date">
+      </oj-input-date>
+    </oj-form-layout>
+
+    <!-- ── Flat: Rate (own form-layout outside oj-bind-if nesting) ── -->
+    <oj-bind-if test="[[ $variables.currentLine.rateType === 'Flat' ]]">
+      <oj-form-layout max-columns="2" label-edge="top" class="oj-sm-margin-2x-top">
+        <oj-input-number
+          label-hint="Rate"
+          value="{{ $variables.currentLine.rate }}"
+          required="true"
+          readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+          placeholder="e.g. 25.50"
+          step="0.01"
+          min="0">
+        </oj-input-number>
+      </oj-form-layout>
+    </oj-bind-if>
+
+    <!-- ── Fixed Amount (own form-layout) ── -->
+    <oj-bind-if test="[[ $variables.currentLine.rateType === 'Fixed Amount' ]]">
+      <oj-form-layout max-columns="2" label-edge="top" class="oj-sm-margin-2x-top">
+        <oj-input-number
+          label-hint="Fixed Amount"
+          value="{{ $variables.currentLine.fixedAmount }}"
+          required="true"
+          readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+          placeholder="e.g. 5000.00"
+          step="0.01"
+          min="0">
+        </oj-input-number>
+      </oj-form-layout>
+    </oj-bind-if>
+
+    <!-- ── Slabs Sub-Table (Slab Incremental / Slab Bulk) ── -->
+    <oj-bind-if test="[[ $variables.currentLine.rateType === 'Slab Incremental' || $variables.currentLine.rateType === 'Slab Bulk' ]]">
+      <div style="margin-top:16px; padding:16px; background:#f1f5f9; border-radius:8px;">
+        <div class="oj-flex oj-sm-align-items-center oj-sm-margin-2x-bottom">
+          <h3 class="oj-flex-item oj-typography-heading-xs" style="margin:0;">Volume Slabs</h3>
+          <div class="oj-flex-item oj-sm-flex-initial">
+            <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">
+              <oj-button chroming="outlined" on-oj-action="[[$listeners.addSlab]]">
+                <span slot="startIcon" class="oj-ux-ico-plus"></span>
+                Add Slab
+              </oj-button>
+            </oj-bind-if>
+          </div>
+        </div>
+        <oj-table
+          id="slabsTable"
+          aria-label="Volume Slabs"
+          data="[[ $variables.currentSlabsADP ]]"
+          columns='[
+            {"headerText": "Slab #",     "field": "slabNo",     "width": "80px"},
+            {"headerText": "Volume From", "template": "slabVolFromTemplate", "width": "140px", "sortable": "disabled"},
+            {"headerText": "Volume To",   "template": "slabVolToTemplate",   "width": "140px", "sortable": "disabled"},
+            {"headerText": "Slab Rate",   "template": "slabRateTemplate",    "width": "140px", "sortable": "disabled"},
+            {"headerText": "",            "template": "slabDeleteTemplate",   "width": "70px",  "sortable": "disabled"}
+          ]'
+          style="width:100%; min-height:100px;">
+
+          <template slot="slabVolFromTemplate" data-oj-as="cell">
+            <oj-input-text value="{{ cell.row.volumeFrom }}" placeholder="From" virtual-keyboard="number"
+                           readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"></oj-input-text>
+          </template>
+          <template slot="slabVolToTemplate" data-oj-as="cell">
+            <oj-input-text value="{{ cell.row.volumeTo }}" placeholder="To" virtual-keyboard="number"
+                           readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"></oj-input-text>
+          </template>
+          <template slot="slabRateTemplate" data-oj-as="cell">
+            <oj-input-text value="{{ cell.row.slabRate }}" placeholder="Rate" virtual-keyboard="number"
+                           readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"></oj-input-text>
+          </template>
+          <template slot="slabDeleteTemplate" data-oj-as="cell">
+            <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">
+              <oj-button chroming="borderless"
+                         on-oj-action="[[ function(){ $page.variables.pendingDeleteSlabNo = null; $page.variables.pendingDeleteSlabNo = cell.row.slabNo } ]]">
+                <span slot="startIcon" class="oj-ux-ico-delete"></span>
+              </oj-button>
+            </oj-bind-if>
+          </template>
+        </oj-table>
+      </div>
+    </oj-bind-if>
+
+    <!-- ── MBG Section ── -->
+    <div style="margin-top:20px;">
+      <h3 class="oj-typography-heading-xs" style="margin:0 0 8px 0;">Minimum Business Guarantee</h3>
+      <oj-form-layout max-columns="2" label-edge="top">
+        <oj-select-single
+          label-hint="MBG Applicable"
+          data="[[ $variables.yesNoADP ]]"
+          value="{{ $variables.currentLine.mbgApplicable }}"
+          item-text="label"
+          readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+          placeholder="Select">
+        </oj-select-single>
+      </oj-form-layout>
+      <!-- MBG Amount in its own form-layout, OUTSIDE the parent form-layout -->
+      <oj-bind-if test="[[ $variables.currentLine.mbgApplicable === 'Yes' ]]">
+        <oj-form-layout max-columns="2" label-edge="top">
+          <oj-input-number
+            label-hint="MBG Amount"
+            value="{{ $variables.currentLine.mbgAmount }}"
+            required="true"
+            readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+            placeholder="e.g. 10000"
+            step="0.01"
+            min="0.01">
+          </oj-input-number>
+        </oj-form-layout>
+      </oj-bind-if>
+    </div>
+
+    <!-- ── Deadband Section (hidden for Slab rate types per RULE-VB-T04) ── -->
+    <oj-bind-if test="[[ $variables.currentLine.rateType !== 'Slab Incremental' && $variables.currentLine.rateType !== 'Slab Bulk' ]]">
+      <div style="margin-top:20px;">
+        <h3 class="oj-typography-heading-xs" style="margin:0 0 8px 0;">Deadband</h3>
+
+        <!-- Deadband toggle in its own form-layout -->
+        <oj-form-layout max-columns="2" label-edge="top">
+          <oj-select-single
+            label-hint="Deadband Applicable"
+            data="[[ $variables.yesNoADP ]]"
+            value="{{ $variables.currentLine.deadbandApplicable }}"
+            item-text="label"
+            readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+            placeholder="Select">
+          </oj-select-single>
+        </oj-form-layout>
+
+        <!-- Deadband detail fields — separate form-layout, wrapped by oj-bind-if -->
+        <oj-bind-if test="[[ $variables.currentLine.deadbandApplicable === 'Yes' ]]">
+          <oj-form-layout max-columns="2" label-edge="top" class="oj-sm-margin-2x-top">
+            <oj-select-single
+              label-hint="Deadband Type"
+              data="[[ $variables.deadbandTypesADP ]]"
+              value="{{ $variables.currentLine.deadbandType }}"
+              item-text="label"
+              required="true"
+              readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+              placeholder="Select deadband type">
+            </oj-select-single>
+            <oj-input-number
+              label-hint="Baseline Volume"
+              value="{{ $variables.currentLine.baselineVolume }}"
+              required="true"
+              readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+              placeholder="e.g. 1000"
+              step="1"
+              min="1">
+            </oj-input-number>
+            <oj-input-number
+              label-hint="Upside %"
+              value="{{ $variables.currentLine.upsidePct }}"
+              required="true"
+              readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+              placeholder="e.g. 10"
+              step="0.01"
+              min="0.01">
+            </oj-input-number>
+            <oj-input-number
+              label-hint="Downside %"
+              value="{{ $variables.currentLine.downsidePct }}"
+              required="true"
+              readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+              placeholder="e.g. 10"
+              step="0.01"
+              min="0.01">
+            </oj-input-number>
+            <oj-select-single
+              label-hint="Revenue Calc From"
+              data="[[ $variables.revenueCalcFromADP ]]"
+              value="{{ $variables.currentLine.revenueCalcFrom }}"
+              item-text="label"
+              readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+              placeholder="Select">
+            </oj-select-single>
+          </oj-form-layout>
+
+          <!-- Flat Deadband: ARC/RRC unit rates — separate form-layout -->
+          <oj-bind-if test="[[ $variables.currentLine.deadbandType === 'Flat' ]]">
+            <oj-form-layout max-columns="2" label-edge="top" class="oj-sm-margin-2x-top">
+              <oj-input-number
+                label-hint="ARC Unit Rate"
+                value="{{ $variables.currentLine.arcUnitRate }}"
+                required="true"
+                readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+                placeholder="e.g. 5.00"
+                step="0.01"
+                min="0">
+              </oj-input-number>
+              <oj-input-number
+                label-hint="RRC Unit Rate"
+                value="{{ $variables.currentLine.rrcUnitRate }}"
+                required="true"
+                readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+                placeholder="e.g. 3.00"
+                step="0.01"
+                min="0">
+              </oj-input-number>
+            </oj-form-layout>
+          </oj-bind-if>
+
+          <!-- Tier-Based / Tier Range-Based: Tiers Sub-Table -->
+          <oj-bind-if test="[[ $variables.currentLine.deadbandType === 'Tier Based' || $variables.currentLine.deadbandType === 'Tier Range Based' ]]">
+            <div style="margin-top:16px; padding:16px; background:#f1f5f9; border-radius:8px;">
+              <div class="oj-flex oj-sm-align-items-center oj-sm-margin-2x-bottom">
+                <h3 class="oj-flex-item oj-typography-heading-xs" style="margin:0;">ARC / RRC Tiers</h3>
+                <div class="oj-flex-item oj-sm-flex-initial" style="display:flex; gap:8px;">
+                  <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">
+                    <oj-button chroming="outlined" on-oj-action="[[$listeners.addArcTier]]">
+                      <span slot="startIcon" class="oj-ux-ico-plus"></span>
+                      Add ARC Tier
+                    </oj-button>
+                    <oj-button chroming="outlined" on-oj-action="[[$listeners.addRrcTier]]">
+                      <span slot="startIcon" class="oj-ux-ico-plus"></span>
+                      Add RRC Tier
+                    </oj-button>
+                  </oj-bind-if>
+                </div>
+              </div>
+              <oj-table
+                id="tiersTable"
+                aria-label="ARC/RRC Tiers"
+                data="[[ $variables.currentTiersADP ]]"
+                columns='[
+                  {"headerText": "Direction",    "field": "direction",          "width": "90px"},
+                  {"headerText": "Tier #",       "field": "tierNo",             "width": "70px"},
+                  {"headerText": "Label",        "template": "tierLabelTemplate",          "width": "130px", "sortable": "disabled"},
+                  {"headerText": "% Change",     "template": "tierPctTemplate",            "width": "110px", "sortable": "disabled"},
+                  {"headerText": "Unit Rate",    "template": "tierUnitRateTemplate",       "width": "110px", "sortable": "disabled"},
+                  {"headerText": "Amount",       "template": "tierAmountTemplate",         "width": "110px", "sortable": "disabled"},
+                  {"headerText": "Vol. From",    "template": "tierVolFromTemplate",        "width": "110px", "sortable": "disabled"},
+                  {"headerText": "Vol. To",      "template": "tierVolToTemplate",          "width": "110px", "sortable": "disabled"},
+                  {"headerText": "",             "template": "tierDeleteTemplate",          "width": "60px",  "sortable": "disabled"}
+                ]'
+                style="width:100%; min-height:100px;">
+
+                <!-- Label (editable text) -->
+                <template slot="tierLabelTemplate" data-oj-as="cell">
+                  <oj-input-text value="{{ cell.row.tierLabel }}" placeholder="Label"
+                                 readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"></oj-input-text>
+                </template>
+
+                <!-- % Change (editable) -->
+                <template slot="tierPctTemplate" data-oj-as="cell">
+                  <oj-input-text value="{{ cell.row.unitRateChangePct }}" placeholder="%" virtual-keyboard="number"
+                                 readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"></oj-input-text>
+                </template>
+
+                <!-- Unit Rate (editable) -->
+                <template slot="tierUnitRateTemplate" data-oj-as="cell">
+                  <oj-input-text value="{{ cell.row.tierUnitRate }}" placeholder="Rate" virtual-keyboard="number"
+                                 readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"></oj-input-text>
+                </template>
+
+                <!-- Amount (editable) -->
+                <template slot="tierAmountTemplate" data-oj-as="cell">
+                  <oj-input-text value="{{ cell.row.tierAmount }}" placeholder="Amount" virtual-keyboard="number"
+                                 readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"></oj-input-text>
+                </template>
+
+                <!-- Volume From (editable) -->
+                <template slot="tierVolFromTemplate" data-oj-as="cell">
+                  <oj-input-text value="{{ cell.row.volumeFrom }}" placeholder="From" virtual-keyboard="number"
+                                 readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"></oj-input-text>
+                </template>
+
+                <!-- Volume To (editable) -->
+                <template slot="tierVolToTemplate" data-oj-as="cell">
+                  <oj-input-text value="{{ cell.row.volumeTo }}" placeholder="To" virtual-keyboard="number"
+                                 readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"></oj-input-text>
+                </template>
+
+                <!-- Delete -->
+                <template slot="tierDeleteTemplate" data-oj-as="cell">
+                  <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">
+                    <oj-button chroming="borderless"
+                               on-oj-action="[[ function(){ $page.variables.pendingDeleteTierKey = null; $page.variables.pendingDeleteTierKey = cell.row.direction + '-' + cell.row.tierNo } ]]">
+                      <span slot="startIcon" class="oj-ux-ico-delete"></span>
+                    </oj-button>
+                  </oj-bind-if>
+                </template>
+              </oj-table>
+            </div>
+          </oj-bind-if>
+        </oj-bind-if>
+      </div>
+    </oj-bind-if>
+
+    <!-- ── Quarterly Adhoc (only when deadband is applicable) ── -->
+    <oj-bind-if test="[[ $variables.currentLine.deadbandApplicable === 'Yes' ]]">
+      <div style="margin-top:20px;">
+        <oj-form-layout max-columns="2" label-edge="top">
+          <oj-select-single
+            label-hint="Quarterly Adhoc"
+            data="[[ $variables.yesNoADP ]]"
+            value="{{ $variables.currentLine.quarterlyAdhoc }}"
+            item-text="label"
+            readonly="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]"
+            placeholder="Select">
+          </oj-select-single>
+        </oj-form-layout>
+      </div>
+    </oj-bind-if>
+
+  </div>
+  <div slot="footer">
+    <oj-button on-oj-action="[[$listeners.closeLineDialog]]">
+      <oj-bind-if test="[[ $variables.isEditMode && $variables.headerRecord.status === 'Cancelled' ]]">Close</oj-bind-if>
+      <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">Cancel</oj-bind-if>
+    </oj-button>
+    <oj-bind-if test="[[ !$variables.isEditMode || $variables.headerRecord.status !== 'Cancelled' ]]">
+      <oj-button chroming="callToAction" on-oj-action="[[$listeners.saveLine]]">
+        <oj-bind-if test="[[ $variables.editingLineNo ]]">Update Line</oj-bind-if>
+        <oj-bind-if test="[[ !$variables.editingLineNo ]]">Add Line</oj-bind-if>
+      </oj-button>
+    </oj-bind-if>
+  </div>
+</oj-dialog>

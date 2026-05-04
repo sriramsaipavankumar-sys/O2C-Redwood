@@ -1,0 +1,232 @@
+<!-- Copyright (c) 2025, Oracle and/or its affiliates. Redwood Theme Applied. -->
+
+<style>
+  /* ── Redwood Home Page ────────────────────────── */
+  :root {
+    --rw-red: #C74634;
+    --rw-dark: #312D2A;
+    --rw-text: #1D1916;
+    --rw-muted: #5C5450;
+    --rw-border: #E0D9D3;
+    --rw-surface: #FFFFFF;
+    --rw-bg: #FAF9F8;
+  }
+
+  .rw-home { padding: 0; }
+
+
+
+  /* Hero */
+  .rw-hero {
+    background: linear-gradient(135deg, var(--oc-maroon) 0%, var(--oc-dark-mid) 50%, var(--oc-maroon-mid) 100%);
+    border-radius: 18px; padding: 44px 48px 48px;
+    color: #fff; position: relative; overflow: hidden; margin-bottom: 28px;
+  }
+  .rw-hero::before {
+    content: '';
+    position: absolute; top: -30%; right: -8%;
+    width: 420px; height: 420px;
+    background: radial-gradient(circle, rgba(199,70,52,0.20) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .rw-hero::after {
+    content: '';
+    position: absolute; bottom: -40%; left: 30%;
+    width: 350px; height: 350px;
+    background: radial-gradient(circle, rgba(255,255,255,0.04) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .rw-hero-eyebrow {
+    font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.55);
+    letter-spacing: 1.5px; text-transform: uppercase; margin: 0 0 8px 0;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .rw-hero-eyebrow::before {
+    content: ''; display: inline-block;
+    width: 20px; height: 2px; background: var(--rw-red); border-radius: 1px;
+  }
+  .rw-hero-title {
+    font-size: 30px; font-weight: 800; margin: 0 0 14px 0;
+    letter-spacing: -0.5px; line-height: 1.18; color: #fff;
+  }
+  .rw-hero-title span { color: rgba(255,180,165,0.92); }
+  .rw-hero-desc {
+    font-size: 15px; font-weight: 400; line-height: 1.72;
+    color: rgba(255,255,255,0.80); max-width: 580px; margin: 0 0 28px 0;
+  }
+  .rw-hero-badges {
+    display: flex; flex-wrap: wrap; gap: 10px;
+  }
+  .rw-hero-badge {
+    background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 20px; padding: 5px 14px;
+    font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.85);
+  }
+
+  /* Section Heading */
+  .rw-section-heading {
+    font-size: 16px; font-weight: 800; color: var(--rw-text);
+    margin: 0 0 16px 0; letter-spacing: -0.1px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .rw-section-heading::after {
+    content: ''; flex: 1; height: 1px; background: var(--rw-border);
+  }
+
+  /* Module Cards Grid */
+  .rw-modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  .rw-mod-card {
+    background: var(--rw-surface);
+    border: 1px solid var(--rw-border);
+    border-radius: 16px; padding: 26px 24px 22px;
+    display: flex; flex-direction: column;
+    cursor: pointer; position: relative; overflow: hidden;
+    transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
+  }
+  .rw-mod-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    border-radius: 16px 16px 0 0;
+    background: var(--card-accent, var(--rw-red));
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .rw-mod-card:hover {
+    box-shadow: 0 8px 28px rgba(49,45,42,0.12);
+    border-color: #C9BFB8; transform: translateY(-3px);
+  }
+  .rw-mod-card:hover::before { opacity: 1; }
+
+  .rw-mod-icon-wrap {
+    width: 48px; height: 48px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 18px;
+    flex-shrink: 0;
+  }
+  .rw-mod-icon-config  { background: #FFF1EF; color: var(--oc-maroon-light); --card-accent: #C74634; }
+  .rw-mod-icon-billing { background: #F0FDF4; color: #16A34A; --card-accent: #16A34A; }
+  .rw-mod-icon-revenue { background: #FFF1EF; color: #C74634; --card-accent: #C74634; }
+  .rw-mod-icon-users   { background: #EFF6FF; color: var(--oc-maroon-light,#C74634); --card-accent: var(--oc-maroon-light,#C74634); }
+
+  .rw-mod-title {
+    font-size: 15px; font-weight: 800; color: var(--rw-text);
+    margin: 0 0 8px 0; letter-spacing: -0.1px;
+  }
+  .rw-mod-desc {
+    font-size: 13px; color: var(--rw-muted); line-height: 1.65;
+    margin: 0 0 20px 0; flex: 1;
+  }
+  .rw-mod-action {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 700; color: var(--oc-maroon-light);
+    text-decoration: none; transition: gap 0.15s;
+  }
+  .rw-mod-card:hover .rw-mod-action { gap: 10px; }
+  .rw-mod-action-arrow { font-size: 14px; }
+
+  /* Stats strip */
+  .rw-stats-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px; margin-bottom: 28px;
+  }
+  .rw-stat-card {
+    background: var(--rw-surface);
+    border: 1px solid var(--rw-border);
+    border-radius: 12px; padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .rw-stat-label {
+    font-size: 11px; font-weight: 700; color: var(--rw-muted);
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .rw-stat-value {
+    font-size: 24px; font-weight: 800; color: var(--rw-text);
+    letter-spacing: -0.5px; line-height: 1;
+  }
+  .rw-stat-note { font-size: 12px; color: var(--rw-muted); }
+
+  /* Footer */
+  .rw-footer {
+    margin-top: 32px; padding-top: 18px;
+    border-top: 1px solid var(--rw-border);
+    text-align: center; font-size: 11px; color: #A09890;
+    letter-spacing: 0.2px;
+  }
+</style>
+
+<div class="rw-home">
+
+
+  <!-- Hero -->
+  <div class="rw-hero">
+    <p class="rw-hero-eyebrow">Oracle Revenue Management</p>
+    <h1 class="rw-hero-title">Welcome back, <span><oj-bind-text value="[[ $application.variables.userName || 'User' ]]"></oj-bind-text></span></h1>
+    <p class="rw-hero-desc">
+      Define, standardize, and govern revenue logic across the full Opportunity-to-Cash journey.
+      Seamlessly integrated with Oracle ERP environments.
+    </p>
+    <div class="rw-hero-badges">
+    </div>
+  </div>
+
+  <!-- Modules -->
+  <h2 class="rw-section-heading">Modules</h2>
+  <div class="rw-modules-grid">
+
+    <oj-bind-if test="[[ $application.variables.currentRole === 'Admin' ]]">
+      <div class="rw-mod-card" on-click="[[$listeners.goConfiguration]]"
+           style="--card-accent: #C74634">
+        <div class="rw-mod-icon-wrap rw-mod-icon-config">
+          <span class="oj-ux-ico-settings"></span>
+        </div>
+        <h3 class="rw-mod-title">Configuration</h3>
+        <p class="rw-mod-desc">
+          Set up master data — customers, countries, currencies,
+          conversion factors, and catalogues.
+        </p>
+        <span class="rw-mod-action">Open Configuration <span class="rw-mod-action-arrow">&#8594;</span></span>
+      </div>
+    </oj-bind-if>
+
+
+
+    <div class="rw-mod-card" on-click="[[$listeners.goRevenueCalc]]"
+         style="--card-accent: #C74634">
+      <div class="rw-mod-icon-wrap rw-mod-icon-revenue">
+        <span class="oj-ux-ico-chart-bar"></span>
+      </div>
+      <h3 class="rw-mod-title">Revenue Calculation</h3>
+      <p class="rw-mod-desc">
+        Calculate and analyze revenue across billing cycles
+        with detailed breakdowns and reports.
+      </p>
+      <span class="rw-mod-action">Open Revenue Calc <span class="rw-mod-action-arrow">&#8594;</span></span>
+    </div>
+
+    <oj-bind-if test="[[ $application.variables.currentRole === 'Admin' ]]">
+      <div class="rw-mod-card" on-click="[[$listeners.goUsers]]"
+           style="--card-accent: var(--oc-maroon-light,#C74634)">
+        <div class="rw-mod-icon-wrap rw-mod-icon-users">
+          <span class="oj-ux-ico-people-group"></span>
+        </div>
+        <h3 class="rw-mod-title">Users</h3>
+        <p class="rw-mod-desc">
+          Manage user accounts, roles, and access permissions
+          for the platform.
+        </p>
+        <span class="rw-mod-action" style="color:var(--oc-maroon-light,#C74634);">Manage Users <span class="rw-mod-action-arrow">&#8594;</span></span>
+      </div>
+    </oj-bind-if>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="rw-footer">
+    &copy; 2025 Oracle Corporation &mdash; Powered by Oracle Visual Builder &amp; ORDS
+  </div>
+
+</div>

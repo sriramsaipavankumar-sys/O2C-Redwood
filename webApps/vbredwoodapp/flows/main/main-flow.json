@@ -1,0 +1,9 @@
+{
+  "id": "main",
+  "description": "Main flow for OC Volume Billing",
+  "defaultPage": "main-login",
+  "chains": {},
+  "services": {},
+  "types": {},
+  "variables": {}
+}

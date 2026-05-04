@@ -1,0 +1,219 @@
+{
+  "description": "Country master data page",
+  "variables": {
+    "isFetching": {
+      "type": "boolean",
+      "defaultValue": false
+    },
+    "allCountries": {
+      "type": "any",
+      "defaultValue": []
+    },
+    "countriesADP": {
+      "type": "vb/ArrayDataProvider2",
+      "defaultValue": {
+        "itemType": "countryType",
+        "keyAttributes": "country_id",
+        "data": []
+      }
+    },
+    "filterContinent": {
+      "type": "any",
+      "defaultValue": null,
+      "onValueChanged": {
+        "chains": [
+          {
+            "chain": "applyFiltersChain"
+          }
+        ]
+      }
+    },
+    "filterStatus": {
+      "type": "any",
+      "defaultValue": null,
+      "onValueChanged": {
+        "chains": [
+          {
+            "chain": "applyFiltersChain"
+          }
+        ]
+      }
+    },
+    "continentOptionsADP": {
+      "type": "vb/ArrayDataProvider2",
+      "defaultValue": {
+        "itemType": "lovOptionType",
+        "keyAttributes": "value",
+        "data": []
+      }
+    },
+    "statusOptionsADP": {
+      "type": "vb/ArrayDataProvider2",
+      "defaultValue": {
+        "itemType": "lovOptionType",
+        "keyAttributes": "value",
+        "data": [
+          {
+            "value": "Active",
+            "label": "Active"
+          },
+          {
+            "value": "Inactive",
+            "label": "Inactive"
+          }
+        ]
+      }
+    },
+    "newCountryRecord": {
+      "type": "object",
+      "defaultValue": {
+        "continent": "",
+        "country_name": "",
+        "country_code": ""
+      }
+    },
+    "editingCountryId": {
+      "type": "any",
+      "defaultValue": null
+    },
+    "pendingEditCountryId": {
+      "type": "any",
+      "defaultValue": null,
+      "input": "none",
+      "onValueChanged": {
+        "chains": [
+          {
+            "parameters": {
+              "countryId": "{{ $page.variables.pendingEditCountryId }}"
+            },
+            "chain": "openEditCountryChain"
+          }
+        ]
+      }
+    },
+    "pendingDeleteCountryId": {
+      "type": "any",
+      "defaultValue": null,
+      "input": "none",
+      "onValueChanged": {
+        "chains": [
+          {
+            "parameters": {
+              "countryId": "{{ $page.variables.pendingDeleteCountryId }}"
+            },
+            "chain": "deleteCountryChain"
+          }
+        ]
+      }
+    },
+    "pendingToggleCountryId": {
+      "type": "any",
+      "defaultValue": null,
+      "input": "none"
+    },
+    "pendingToggleStatus": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "toggleCounter": {
+      "type": "number",
+      "defaultValue": 0,
+      "input": "none",
+      "onValueChanged": {
+        "chains": [
+          {
+            "parameters": {
+              "countryId": "{{ $page.variables.pendingToggleCountryId }}",
+              "currentStatus": "{{ $page.variables.pendingToggleStatus }}"
+            },
+            "chain": "toggleCountryStatusChain"
+          }
+        ]
+      }
+    }
+  },
+  "types": {
+    "countryType": {
+      "country_id": "number",
+      "continent": "string",
+      "country_name": "string",
+      "country_code": "string",
+      "status": "string"
+    },
+    "lovOptionType": {
+      "value": "string",
+      "label": "string"
+    }
+  },
+  "eventListeners": {
+    "vbEnter": {
+      "chains": [
+        {
+          "chain": "fetchCountriesChain"
+        }
+      ]
+    },
+    "openAddCountryDialog": {
+      "chains": [
+        {
+          "chain": "openAddCountryDialogChain"
+        }
+      ]
+    },
+    "closeAddCountryDialog": {
+      "chains": [
+        {
+          "chain": "closeAddCountryDialogChain"
+        }
+      ]
+    },
+    "saveCountry": {
+      "chains": [
+        {
+          "chain": "saveCountryChain"
+        }
+      ]
+    }
+  },
+  "imports": {
+    "components": {
+      "oj-popup": {
+        "path": "ojs/ojpopup"
+      },
+      "oj-select-single": {
+        "path": "ojs/ojselectsingle"
+      },
+      "oj-table": {
+        "path": "ojs/ojtable"
+      },
+      "oj-button": {
+        "path": "ojs/ojbutton"
+      },
+      "oj-option": {
+        "path": "ojs/ojoption"
+      },
+      "oj-dialog": {
+        "path": "ojs/ojdialog"
+      },
+      "oj-form-layout": {
+        "path": "ojs/ojformlayout"
+      },
+      "oj-input-text": {
+        "path": "ojs/ojinputtext"
+      },
+      "oj-progress-circle": {
+        "path": "ojs/ojprogresscircle"
+      },
+      "oj-bind-if": {
+        "path": "ojs/ojbindif"
+      },
+      "oj-bind-text": {
+        "path": "ojs/ojbindtext"
+      },
+      "oj-sp-smart-search": {
+        "path": "oj-sp/smart-search/loader"
+      }
+
+    }
+  }
+}

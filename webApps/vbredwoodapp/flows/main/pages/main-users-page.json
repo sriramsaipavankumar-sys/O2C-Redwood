@@ -1,0 +1,300 @@
+{
+  "description": "User Management page (Admin only) \u2014 invite flow with role assignment",
+  "variables": {
+    "isFetching": {
+      "type": "boolean",
+      "defaultValue": false
+    },
+    "allUsers": {
+      "type": "any",
+      "defaultValue": []
+    },
+    "usersADP": {
+      "type": "vb/ArrayDataProvider2",
+      "defaultValue": {
+        "itemType": "userType",
+        "keyAttributes": "user_id",
+        "data": []
+      }
+    },
+    "filterRole": {
+      "type": "any",
+      "defaultValue": null,
+      "onValueChanged": {
+        "chains": [
+          {
+            "chain": "applyFiltersChain"
+          }
+        ]
+      }
+    },
+    "filterStatus": {
+      "type": "any",
+      "defaultValue": null,
+      "onValueChanged": {
+        "chains": [
+          {
+            "chain": "applyFiltersChain"
+          }
+        ]
+      }
+    },
+    "roleOptionsADP": {
+      "type": "vb/ArrayDataProvider2",
+      "defaultValue": {
+        "itemType": "lovOptionType",
+        "keyAttributes": "value",
+        "data": [
+          {
+            "value": "Admin",
+            "label": "Admin"
+          },
+          {
+            "value": "PM",
+            "label": "PM"
+          },
+          {
+            "value": "PMO",
+            "label": "PMO"
+          },
+          {
+            "value": "Rate Card Approver",
+            "label": "Rate Card Approver"
+          },
+          {
+            "value": "Finance",
+            "label": "Finance"
+          }
+        ]
+      }
+    },
+    "userStatusOptionsADP": {
+      "type": "vb/ArrayDataProvider2",
+      "defaultValue": {
+        "itemType": "lovOptionType",
+        "keyAttributes": "value",
+        "data": [
+          {
+            "value": "Active",
+            "label": "Active"
+          },
+          {
+            "value": "Invited",
+            "label": "Invited"
+          },
+          {
+            "value": "Inactive",
+            "label": "Inactive"
+          }
+        ]
+      }
+    },
+    "inviteRecord": {
+      "type": "object",
+      "defaultValue": {
+        "full_name": "",
+        "email": "",
+        "role": "PM"
+      }
+    },
+    "lastInviteToken": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "lastInviteEmail": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "editingUserId": {
+      "type": "any",
+      "defaultValue": null
+    },
+    "editRecord": {
+      "type": "object",
+      "defaultValue": {
+        "full_name": "",
+        "email": "",
+        "role": ""
+      }
+    },
+    "pendingEditUserId": {
+      "type": "any",
+      "defaultValue": null,
+      "input": "none",
+      "onValueChanged": {
+        "chains": [
+          {
+            "parameters": {
+              "userId": "{{ $page.variables.pendingEditUserId }}"
+            },
+            "chain": "openEditUserChain"
+          }
+        ]
+      }
+    },
+    "pendingToggleUserId": {
+      "type": "any",
+      "defaultValue": null,
+      "input": "none"
+    },
+    "pendingToggleUserStatus": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "userToggleCounter": {
+      "type": "number",
+      "defaultValue": 0,
+      "input": "none",
+      "onValueChanged": {
+        "chains": [
+          {
+            "parameters": {
+              "userId": "{{ $page.variables.pendingToggleUserId }}",
+              "currentStatus": "{{ $page.variables.pendingToggleUserStatus }}"
+            },
+            "chain": "toggleUserStatusChain"
+          }
+        ]
+      }
+    },
+    "pendingResendUserId": {
+      "type": "any",
+      "defaultValue": null,
+      "input": "none",
+      "onValueChanged": {
+        "chains": [
+          {
+            "parameters": {
+              "userId": "{{ $page.variables.pendingResendUserId }}"
+            },
+            "chain": "resendInviteChain"
+          }
+        ]
+      }
+    },
+    "rolesADP": {
+      "type": "vb/ArrayDataProvider2",
+      "defaultValue": {
+        "keyAttributes": "id",
+        "data": [
+          {
+            "id": "Admin",
+            "label": "Admin"
+          },
+          {
+            "id": "PM",
+            "label": "PM"
+          },
+          {
+            "id": "PMO",
+            "label": "PMO"
+          },
+          {
+            "id": "Rate Card Approver",
+            "label": "Rate Card Approver"
+          },
+          {
+            "id": "Finance",
+            "label": "Finance"
+          }
+        ]
+      }
+    }
+  },
+  "types": {
+    "userType": {
+      "user_id": "number",
+      "email": "string",
+      "full_name": "string",
+      "role": "string",
+      "status": "string",
+      "created_on": "string"
+    },
+    "lovOptionType": {
+      "value": "string",
+      "label": "string"
+    }
+  },
+  "eventListeners": {
+    "vbEnter": {
+      "chains": [
+        {
+          "chain": "loadUsersChain"
+        }
+      ]
+    },
+    "openInviteDialog": {
+      "chains": [
+        {
+          "chain": "openInviteDialogChain"
+        }
+      ]
+    },
+    "closeInviteDialog": {
+      "chains": [
+        {
+          "chain": "closeInviteDialogChain"
+        }
+      ]
+    },
+    "sendInvite": {
+      "chains": [
+        {
+          "chain": "sendInviteChain"
+        }
+      ]
+    },
+    "closeEditDialog": {
+      "chains": [
+        {
+          "chain": "closeEditDialogChain"
+        }
+      ]
+    },
+    "saveEditUser": {
+      "chains": [
+        {
+          "chain": "saveEditUserChain"
+        }
+      ]
+    }
+  },
+  "imports": {
+    "components": {
+      "oj-popup": {
+        "path": "ojs/ojpopup"
+      },
+      "oj-table": {
+        "path": "ojs/ojtable"
+      },
+      "oj-button": {
+        "path": "ojs/ojbutton"
+      },
+      "oj-dialog": {
+        "path": "ojs/ojdialog"
+      },
+      "oj-form-layout": {
+        "path": "ojs/ojformlayout"
+      },
+      "oj-input-text": {
+        "path": "ojs/ojinputtext"
+      },
+      "oj-select-single": {
+        "path": "ojs/ojselectsingle"
+      },
+      "oj-progress-circle": {
+        "path": "ojs/ojprogresscircle"
+      },
+      "oj-bind-if": {
+        "path": "ojs/ojbindif"
+      },
+      "oj-bind-text": {
+        "path": "ojs/ojbindtext"
+      },
+      "oj-sp-smart-search": {
+        "path": "oj-sp/smart-search/loader"
+      }
+
+    }
+  }
+}

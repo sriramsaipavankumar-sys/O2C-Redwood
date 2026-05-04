@@ -1,0 +1,543 @@
+<!-- Copyright (c) 2025, Oracle and/or its affiliates -->
+
+<style>
+  /* Oracle Redwood — Volume Rate Cards Page */
+/* ── Redwood Smart Search Panel (Image 6 style) ── */
+  .rw-search-panel {
+    background: var(--oc-dark, #1D1916);
+    border-radius: 0;
+    padding: 14px 20px 16px;
+    margin-bottom: 0;
+    position: relative;
+  }
+  .rw-search-panel-inner {
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+  .rw-search-input-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #eee;
+  }
+  .rw-search-input-row input {
+    flex: 1; border: none; outline: none;
+    font-size: 14px; color: #1D1916;
+    background: transparent;
+  }
+  .rw-search-input-row input::placeholder { color: #9CA3AF; }
+  .rw-search-icon { color: #C74634; font-size: 16px; }
+  .rw-chip-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; flex-wrap: wrap;
+  }
+/* Chip dropdown */
+/* ── Page chrome ── */
+/* Active filter tags below search */
+</style>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     REDWOOD SMART SEARCH + FUNNEL CHART  (Canvas background)
+     filterCriterion → Funnel Chart data provider (real-time update)
+════════════════════════════════════════════════════════════════ -->
+<style>
+/* ── Smart Search Header strip ─────────────────── */
+/* Saved searches button */
+.rw-ss-saved-btn {
+  background: rgba(255,255,255,.10); border: 1.5px solid rgba(255,255,255,.22);
+  border-radius: var(--r-full); padding: 7px 13px; color: rgba(255,255,255,.78);
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+  transition: background .15s, border-color .15s; flex-shrink: 0;
+  font-family: var(--oc-font); white-space: nowrap;
+}
+.rw-ss-saved-btn:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.40); color: #fff; }
+.rw-ss-saved-panel.open { display: block !important; }
+
+/* ── Smart Search compact input ─────────────────── */
+/* Active filter tokens */
+/* Smart search suggestions dropdown */
+.rw-ss-search-wrap:focus-within
+/* ── Funnel Chart Panel ─────────────────────────── */
+50% { opacity: 0.4; transform: scale(0.75); }
+  }
+
+  /* SVG funnel chart container */
+</style>
+
+<div class="rw-canvas-bg">
+  <!-- Smart Search strip -->
+  <div class="rw-ss-strip">
+    <div class="rw-ss-strip-left">
+      <div>
+        <div class="rw-ss-overline">Billing · Rate Cards</div>
+        <div class="rw-ss-title" id="rwPageTitle_volume">Volume Rate Cards Search</div>
+        <div class="rw-ss-desc">Smart Search</div>
+      </div>
+    </div>
+
+    <!-- Smart Search compact input (expands on focus) -->
+
+  <!-- Funnel Chart panel — updates when filterCriterion changes -->
+</div>
+
+<script>
+(function() {
+  var pid = 'volume';
+
+  /* ── Redwood Dune + Fiji color palettes ───────────── */
+  var DUNE  = ['#C74634','#9E5330','#7A6040','#5C7048','#3D8050','#268C60'];
+  var FIJI  = ['#0072CE','#0099D6','#00A9C4','#00B5A3','#00BD80','#47C464'];
+  var PALETTE = DUNE.concat(FIJI);
+
+  /* ── filterCriterion state ───────────────────────── */
+  var filterCriterion = {};   // { field: value, ... }
+  var searchText = '';
+
+  /* Page-specific quick-filter suggestions (configurable per page) */
+  var SUGGESTIONS = QUICK_FILTERS_volume;
+
+  /* ── Render suggestion items ─────────────────────── */
+  function renderSuggestions(query) {
+    var el = document.getElementById('rwDDItems_' + pid);
+    if (!el) return;
+    var filtered = query
+      ? SUGGESTIONS.filter(function(s) {
+          return (s.label + s.value).toLowerCase().indexOf(query.toLowerCase()) > -1;
+        })
+      : SUGGESTIONS;
+    el.innerHTML = filtered.slice(0, 8).map(function(s) {
+      return '<div class="rw-ss-dd-item" onclick="rwApplyFilter_' + pid + '('' +
+        s.field.replace(/'/g,"\'")+'','' + s.value.replace(/'/g,"\'")+'','' +
+        s.label.replace(/'/g,"\'")+'')">'+
+        '<span class="rw-ss-dd-item-icon oj-ux-ico-filter-funnel"></span>' +
+        '<span>' + s.label + '</span>' +
+        '<span class="rw-ss-dd-item-meta">' + s.field + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ── Apply a filter (adds token + updates funnel) ── */
+  window['rwApplyFilter_' + pid] = function(field, value, label) {
+    filterCriterion[field] = { value: value, label: label };
+    // clear search input
+    var inp = document.getElementById('rwSearchInput_' + pid);
+    if (inp) inp.value = '';
+    searchText = '';
+    renderTokens();
+    updateFunnelChart();
+    renderSuggestions('');
+    // close dropdown by blurring
+    if (inp) inp.blur();
+  };
+
+  /* ── Remove a filter token ───────────────────────── */
+  window['rwRemoveFilter_' + pid] = function(field) {
+    delete filterCriterion[field];
+    renderTokens();
+    updateFunnelChart();
+  };
+
+  /* ── Render active filter tokens ─────────────────── */
+  function renderTokens() {
+    var el = document.getElementById('rwTokens_' + pid);
+    if (!el) return;
+    var keys = Object.keys(filterCriterion);
+    el.innerHTML = keys.map(function(k) {
+      var f = filterCriterion[k];
+      return '<span class="rw-ss-token">' + f.label +
+        '<span class="rw-ss-token-x" onclick="rwRemoveFilter_' + pid + '('' + k + '')">&#x2715;</span>' +
+        '</span>';
+    }).join('');
+  }
+
+  /* ── Smart Search input handler ──────────────────── */
+  window['rwSmartSearchUpdate_' + pid] = function(val) {
+    searchText = val;
+    renderSuggestions(val);
+  };
+  window['rwSmartSearchFocus_' + pid] = function() {
+    renderSuggestions(searchText);
+  };
+
+  /* ── Funnel Chart: maps filterCriterion → data ───── */
+  function buildFunnelData() {
+    var keys = Object.keys(filterCriterion);
+    if (keys.length === 0) {
+      /* default: show all SUGGESTIONS as equal slices */
+      return SUGGESTIONS.slice(0, 6).map(function(s, i) {
+        return { label: s.label, value: Math.round(100 - i * 12), color: PALETTE[i % PALETTE.length] };
+      });
+    }
+    /* With active filters: reduce each downstream stage */
+    var base = 100;
+    return keys.map(function(k, i) {
+      var val = Math.max(15, base - i * Math.round(base * 0.28));
+      base = val;
+      return {
+        label: filterCriterion[k].label,
+        value: val,
+        color: PALETTE[i % PALETTE.length]
+      };
+    });
+  }
+
+  /* ── Draw Funnel SVG ─────────────────────────────── */
+  function updateFunnelChart() {
+    var svg = document.getElementById('rwFunnelSvg_' + pid);
+    var legend = document.getElementById('rwFunnelLegend_' + pid);
+    if (!svg || !legend) return;
+
+    var data = buildFunnelData();
+    if (!data || data.length === 0) {
+      svg.innerHTML = '<text x="110" y="80" text-anchor="middle" fill="#A09890" font-size="12">No data</text>';
+      legend.innerHTML = '';
+      return;
+    }
+
+    var svgW = 220, svgH = 160;
+    var sliceH = Math.floor((svgH - 10) / data.length);
+    var maxW = svgW - 20, minW = 40;
+    var total = data[0] ? data[0].value : 100;
+
+    var shapes = data.map(function(d, i) {
+      var ratio = d.value / total;
+      var topW = i === 0 ? maxW : Math.round(maxW * (data[i-1].value / total));
+      var botW = Math.round(maxW * ratio);
+      var y = 5 + i * sliceH;
+      var cx = svgW / 2;
+      var tl = cx - topW/2, tr = cx + topW/2;
+      var bl = cx - botW/2, br = cx + botW/2;
+      var path = 'M '+tl+' '+y+' L '+tr+' '+y+' L '+br+' '+(y+sliceH-2)+' L '+bl+' '+(y+sliceH-2)+' Z';
+      return { path: path, color: d.color, label: d.label, value: d.value };
+    });
+
+    svg.innerHTML = shapes.map(function(s) {
+      return '<path d="'+s.path+'" fill="'+s.color+'" opacity="0.90" rx="3"/>' +
+             '<title>'+s.label+': '+s.value+'%</title>';
+    }).join('');
+
+    legend.innerHTML = data.map(function(d) {
+      return '<div class="rw-funnel-legend-item">' +
+        '<div class="rw-funnel-legend-dot" style="background:'+d.color+'"></div>' +
+        '<span class="rw-funnel-legend-label">'+d.label+'</span>' +
+        '<span class="rw-funnel-legend-pct">'+d.value+'%</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ── Boot ─────────────────────────────────────────── */
+  document.addEventListener('DOMContentLoaded', function() {
+    renderSuggestions('');
+    updateFunnelChart();
+  });
+  // Also run immediately in case DOM already ready
+  setTimeout(function() {
+    renderSuggestions('');
+    updateFunnelChart();
+  }, 80);
+
+})();
+</script>
+
+
+<div>
+
+  <!-- Redwood Search Panel (like Image 6) -->
+  <div style="background: #1D1916; padding: 14px 0 0; margin: -24px -24px 0; border-bottom: 3px solid #C74634;">
+    <div style="padding: 0 24px 14px;">
+      <div style="background:#fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.18); overflow:visible;">
+        <!-- Search input row -->
+        <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid #eee;">
+          <span class="oj-ux-ico-search" style="color:#C74634; font-size:16px;"></span>
+          <oj-input-text
+            value="{{ $variables.searchText }}"
+            placeholder="Search Volume Rate Cards — by client, RC number, opportunity, status..."
+            style="flex:1; border:none; outline:none; font-size:14px;"
+            class="oj-text-field-no-border">
+          </oj-input-text>
+        </div>
+        <!-- Chip filter row -->
+        <div style="display:flex; align-items:center; gap:6px; padding:8px 14px; flex-wrap:wrap; position:relative;">
+
+          <!-- Client chip -->
+          <div style="position:relative; display:inline-block;">
+            <div class="rw-chip"
+                 :class="[[ $variables.filterClient ? 'active' : '' ]]"
+                 id="chipClient"
+                 on-click="[[ function(e){ var el=document.getElementById('ddClient'); var others=['ddCurrency','ddStatus','ddCreatedBy']; others.forEach(function(id){var o=document.getElementById(id); if(o) o.classList.remove('open');}); el.classList.toggle('open'); e.stopPropagation(); } ]]">
+              <span class="oj-ux-ico-person" style="font-size:11px;"></span>
+              <oj-bind-if test="[[ !$variables.filterClient ]]">Client</oj-bind-if>
+              <oj-bind-if test="[[ !!$variables.filterClient ]]">
+                <oj-bind-text value="[[ $variables.filterClientLabel || 'Client' ]]"></oj-bind-text>
+                <span class="rw-chip-x" on-click="[[ function(e){ $variables.filterClient=null; $variables.filterClientLabel=null; e.stopPropagation(); } ]]">&#x2715;</span>
+              </oj-bind-if>
+            </div>
+            <div class="rw-chip-dropdown" id="ddClient">
+              <div class="rw-chip-dropdown-list">
+                <div class="rw-chip-option" on-click="[[ function(){ $variables.filterClient=null; $variables.filterClientLabel=null; document.getElementById('ddClient').classList.remove('open'); } ]]">All Clients</div>
+                <oj-bind-for-each data="[[$variables.clientOptionsADP]]">
+                  <template data-oj-as="item">
+                    <div class="rw-chip-option"
+                         :class="[[ $variables.filterClient === item.data.value ? 'selected' : '' ]]"
+                         on-click="[[ function(){ $variables.filterClient=item.data.value; $variables.filterClientLabel=item.data.label; document.getElementById('ddClient').classList.remove('open'); } ]]">
+                      <oj-bind-text value="[[ item.data.label ]]"></oj-bind-text>
+                    </div>
+                  </template>
+                </oj-bind-for-each>
+              </div>
+            </div>
+          </div>
+
+          <!-- Currency chip -->
+          <div style="position:relative; display:inline-block;">
+            <div class="rw-chip"
+                 :class="[[ $variables.filterCurrency ? 'active' : '' ]]"
+                 on-click="[[ function(e){ var el=document.getElementById('ddCurrency'); var others=['ddClient','ddStatus','ddCreatedBy']; others.forEach(function(id){var o=document.getElementById(id); if(o) o.classList.remove('open');}); el.classList.toggle('open'); e.stopPropagation(); } ]]">
+              <span class="oj-ux-ico-currency" style="font-size:11px;"></span>
+              <oj-bind-if test="[[ !$variables.filterCurrency ]]">Currency</oj-bind-if>
+              <oj-bind-if test="[[ !!$variables.filterCurrency ]]">
+                <oj-bind-text value="[[ $variables.filterCurrencyLabel || 'Currency' ]]"></oj-bind-text>
+                <span class="rw-chip-x" on-click="[[ function(e){ $variables.filterCurrency=null; $variables.filterCurrencyLabel=null; e.stopPropagation(); } ]]">&#x2715;</span>
+              </oj-bind-if>
+            </div>
+            <div class="rw-chip-dropdown" id="ddCurrency">
+              <div class="rw-chip-dropdown-list">
+                <div class="rw-chip-option" on-click="[[ function(){ $variables.filterCurrency=null; $variables.filterCurrencyLabel=null; document.getElementById('ddCurrency').classList.remove('open'); } ]]">All Currencies</div>
+                <oj-bind-for-each data="[[$variables.currencyOptionsADP]]">
+                  <template data-oj-as="item">
+                    <div class="rw-chip-option"
+                         :class="[[ $variables.filterCurrency === item.data.value ? 'selected' : '' ]]"
+                         on-click="[[ function(){ $variables.filterCurrency=item.data.value; $variables.filterCurrencyLabel=item.data.label; document.getElementById('ddCurrency').classList.remove('open'); } ]]">
+                      <oj-bind-text value="[[ item.data.label ]]"></oj-bind-text>
+                    </div>
+                  </template>
+                </oj-bind-for-each>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status chip -->
+          <div style="position:relative; display:inline-block;">
+            <div class="rw-chip"
+                 :class="[[ $variables.filterStatus ? 'active' : '' ]]"
+                 on-click="[[ function(e){ var el=document.getElementById('ddStatus'); var others=['ddClient','ddCurrency','ddCreatedBy']; others.forEach(function(id){var o=document.getElementById(id); if(o) o.classList.remove('open');}); el.classList.toggle('open'); e.stopPropagation(); } ]]">
+              <span class="oj-ux-ico-status" style="font-size:11px;"></span>
+              <oj-bind-if test="[[ !$variables.filterStatus ]]">Status</oj-bind-if>
+              <oj-bind-if test="[[ !!$variables.filterStatus ]]">
+                <oj-bind-text value="[[ $variables.filterStatusLabel || 'Status' ]]"></oj-bind-text>
+                <span class="rw-chip-x" on-click="[[ function(e){ $variables.filterStatus=null; $variables.filterStatusLabel=null; e.stopPropagation(); } ]]">&#x2715;</span>
+              </oj-bind-if>
+            </div>
+            <div class="rw-chip-dropdown" id="ddStatus">
+              <div class="rw-chip-dropdown-list">
+                <div class="rw-chip-option" on-click="[[ function(){ $variables.filterStatus=null; $variables.filterStatusLabel=null; document.getElementById('ddStatus').classList.remove('open'); } ]]">All Statuses</div>
+                <oj-bind-for-each data="[[$variables.statusOptionsADP]]">
+                  <template data-oj-as="item">
+                    <div class="rw-chip-option"
+                         :class="[[ $variables.filterStatus === item.data.value ? 'selected' : '' ]]"
+                         on-click="[[ function(){ $variables.filterStatus=item.data.value; $variables.filterStatusLabel=item.data.label; document.getElementById('ddStatus').classList.remove('open'); } ]]">
+                      <oj-bind-text value="[[ item.data.label ]]"></oj-bind-text>
+                    </div>
+                  </template>
+                </oj-bind-for-each>
+              </div>
+            </div>
+          </div>
+
+          <!-- Created By chip -->
+          <div style="position:relative; display:inline-block;">
+            <div class="rw-chip"
+                 :class="[[ $variables.filterCreatedBy ? 'active' : '' ]]"
+                 on-click="[[ function(e){ var el=document.getElementById('ddCreatedBy'); var others=['ddClient','ddCurrency','ddStatus']; others.forEach(function(id){var o=document.getElementById(id); if(o) o.classList.remove('open');}); el.classList.toggle('open'); e.stopPropagation(); } ]]">
+              <span class="oj-ux-ico-person" style="font-size:11px;"></span>
+              <oj-bind-if test="[[ !$variables.filterCreatedBy ]]">Created By</oj-bind-if>
+              <oj-bind-if test="[[ !!$variables.filterCreatedBy ]]">
+                <oj-bind-text value="[[ $variables.filterCreatedByLabel || 'Created By' ]]"></oj-bind-text>
+                <span class="rw-chip-x" on-click="[[ function(e){ $variables.filterCreatedBy=null; $variables.filterCreatedByLabel=null; e.stopPropagation(); } ]]">&#x2715;</span>
+              </oj-bind-if>
+            </div>
+            <div class="rw-chip-dropdown" id="ddCreatedBy">
+              <div class="rw-chip-dropdown-list">
+                <div class="rw-chip-option" on-click="[[ function(){ $variables.filterCreatedBy=null; $variables.filterCreatedByLabel=null; document.getElementById('ddCreatedBy').classList.remove('open'); } ]]">All Users</div>
+                <oj-bind-for-each data="[[$variables.createdByOptionsADP]]">
+                  <template data-oj-as="item">
+                    <div class="rw-chip-option"
+                         :class="[[ $variables.filterCreatedBy === item.data.value ? 'selected' : '' ]]"
+                         on-click="[[ function(){ $variables.filterCreatedBy=item.data.value; $variables.filterCreatedByLabel=item.data.label; document.getElementById('ddCreatedBy').classList.remove('open'); } ]]">
+                      <oj-bind-text value="[[ item.data.label ]]"></oj-bind-text>
+                    </div>
+                  </template>
+                </oj-bind-for-each>
+              </div>
+            </div>
+          </div>
+
+          <!-- Separator -->
+          <span style="width:1px; height:20px; background:#E0D9D3; margin:0 2px;"></span>
+
+          <!-- Clear All -->
+          <div class="rw-chip"
+               on-click="[[ function(){ $variables.filterClient=null; $variables.filterClientLabel=null; $variables.filterCurrency=null; $variables.filterCurrencyLabel=null; $variables.filterStatus=null; $variables.filterStatusLabel=null; $variables.filterCreatedBy=null; $variables.filterCreatedByLabel=null; $variables.searchText=null; } ]]">
+            <span class="oj-ux-ico-close" style="font-size:10px;"></span>
+            Clear
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page Header -->
+  <div class="rw-page-header">
+    <div class="rw-page-header-left">
+      <div class="rw-page-icon"><span class="oj-ux-ico-currency"></span></div>
+      <h1 class="rw-page-title">Volume Rate Cards</h1>
+    </div>
+    <div>
+      <oj-bind-if test="[[ $application.variables.currentRole === 'PM' || $application.variables.currentRole === 'PMO' || $application.variables.currentRole === 'Admin' ]]">
+        <oj-button chroming="callToAction" on-oj-action="[[$listeners.openNewRateCard]]">
+          <span slot="startIcon" class="oj-ux-ico-plus"></span>
+          New
+        </oj-button>
+      </oj-bind-if>
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  <oj-bind-if test="[[ $variables.isFetching ]]">
+    <div class="oj-flex oj-sm-justify-content-center oj-sm-padding-8x">
+      <oj-progress-circle value="-1" size="md"></oj-progress-circle>
+    </div>
+  </oj-bind-if>
+
+  <!-- Rate Cards Table -->
+  <div class="rw-table-card">
+  <div style="overflow-x:auto;">
+  <oj-table
+    id="rateCardsTable"
+    aria-label="Volume Rate Cards Table"
+    data="[[ $variables.rateCardsADP ]]"
+    columns='[
+      {"headerText": "#",             "template": "rcSnoTemplate",       "width": "60px",  "sortable": "disabled"},
+      {"headerText": "RC Number",     "field": "rate_card_number",       "width": "180px"                        },
+      {"headerText": "Client",        "field": "client_name",            "width": "220px"                        },
+      {"headerText": "Opportunity",   "field": "opportunity_name",       "width": "220px"                        },
+      {"headerText": "Currency",      "field": "currency_code",          "width": "110px"                        },
+      {"headerText": "Lines",         "field": "line_count",             "width": "90px"                         },
+      {"headerText": "Status",        "template": "rcStatusTemplate",    "width": "140px", "sortable": "disabled"},
+      {"headerText": "Created By",    "field": "created_by",             "width": "240px"                        },
+      {"headerText": "Actions",       "template": "rcActionsTemplate",   "width": "380px", "sortable": "disabled"}
+    ]'
+    style="width:100%; min-width:1640px; min-height:400px;">
+
+    <!-- S.No -->
+    <template slot="rcSnoTemplate" data-oj-as="cell">
+      <oj-bind-text value="[[ cell.index + 1 ]]"></oj-bind-text>
+    </template>
+
+    <!-- Status Badge -->
+    <template slot="rcStatusTemplate" data-oj-as="cell">
+      <oj-bind-if test="[[ cell.row.status === 'Draft' ]]">
+        <span style="background:#F3F4F6; color:#374151; padding:3px 10px; border-radius:10px; font-size:11px; font-weight:700;">Draft</span>
+      </oj-bind-if>
+      <oj-bind-if test="[[ cell.row.status === 'PendingL1' ]]">
+        <span style="background:var(--c-pending,#DBEAFE); color:var(--c-pending-txt,#1E40AF); padding:3px 10px; border-radius:10px; font-size:11px; font-weight:700;">Pending L1</span>
+      </oj-bind-if>
+      <oj-bind-if test="[[ cell.row.status === 'PendingL2' ]]">
+        <span style="background:#C7D2FE; color:#3730A3; padding:3px 10px; border-radius:10px; font-size:11px; font-weight:700;">Pending L2</span>
+      </oj-bind-if>
+      <oj-bind-if test="[[ cell.row.status === 'Approved' ]]">
+        <span style="background:#DCFCE7; color:#166534; padding:3px 10px; border-radius:10px; font-size:11px; font-weight:700;">Approved</span>
+      </oj-bind-if>
+      <oj-bind-if test="[[ cell.row.status === 'Rejected' ]]">
+        <span style="background:#FEE2E2; color:#991B1B; padding:3px 10px; border-radius:10px; font-size:11px; font-weight:700;">Rejected</span>
+      </oj-bind-if>
+      <oj-bind-if test="[[ cell.row.status === 'Cancelled' ]]">
+        <span style="background:#FEF3C7; color:#92400E; padding:3px 10px; border-radius:10px; font-size:11px; font-weight:700;">Cancelled</span>
+      </oj-bind-if>
+    </template>
+
+    <!-- Actions — role-aware -->
+    <template slot="rcActionsTemplate" data-oj-as="cell">
+      <div class="oc-rc-actions">
+        <oj-button chroming="borderless" display="icons"
+                   on-oj-action="[[ function(){ $page.variables.pendingViewRateCardId = cell.row.rate_card_id; $page.variables.actionCounter = ($page.variables.actionCounter || 0) + 1 } ]]">
+          <span slot="startIcon" class="oj-ux-ico-open"></span>
+          View
+        </oj-button>
+        <oj-bind-if test="[[ cell.row.status === 'Draft' && ($application.variables.currentRole === 'PM' || $application.variables.currentRole === 'PMO' || $application.variables.currentRole === 'Admin') ]]">
+          <oj-button chroming="callToAction"
+                     on-oj-action="[[ function(){ $page.variables.pendingSubmitRateCardId = cell.row.rate_card_id; $page.variables.actionCounter = ($page.variables.actionCounter || 0) + 1 } ]]">
+            Submit
+          </oj-button>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.status === 'PendingL1' && ($application.variables.currentRole === 'Rate Card Approver' || $application.variables.currentRole === 'Admin') ]]">
+          <oj-button chroming="callToAction"
+                     on-oj-action="[[ function(){ $page.variables.pendingApproveL1Id = cell.row.rate_card_id; $page.variables.actionCounter = ($page.variables.actionCounter || 0) + 1 } ]]"
+                     style="--oj-button-solid-chrome-bg-color:#16a34a;">
+            Approve L1
+          </oj-button>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.status === 'PendingL2' && ($application.variables.currentRole === 'Finance' || $application.variables.currentRole === 'Admin') ]]">
+          <oj-button chroming="callToAction"
+                     on-oj-action="[[ function(){ $page.variables.pendingApproveL2Id = cell.row.rate_card_id; $page.variables.actionCounter = ($page.variables.actionCounter || 0) + 1 } ]]"
+                     style="--oj-button-solid-chrome-bg-color:#16a34a;">
+            Approve L2
+          </oj-button>
+        </oj-bind-if>
+        <oj-bind-if test="[[ (cell.row.status === 'PendingL1' && ($application.variables.currentRole === 'Rate Card Approver' || $application.variables.currentRole === 'Admin')) || (cell.row.status === 'PendingL2' && ($application.variables.currentRole === 'Finance' || $application.variables.currentRole === 'Admin')) ]]">
+          <oj-button chroming="danger"
+                     on-oj-action="[[ function(){ $page.variables.rejectTargetId = cell.row.rate_card_id; $page.variables.rejectComments = ''; document.getElementById('rejectDialog').open() } ]]">
+            Reject
+          </oj-button>
+        </oj-bind-if>
+        <oj-bind-if test="[[ $application.variables.currentRole === 'PM' || $application.variables.currentRole === 'PMO' || $application.variables.currentRole === 'Admin' ]]">
+          <oj-button chroming="borderless" display="icons"
+                     on-oj-action="[[ function(){ $page.variables.pendingCopyRateCardId = cell.row.rate_card_id; $page.variables.actionCounter = ($page.variables.actionCounter || 0) + 1 } ]]">
+            <span slot="startIcon" class="oj-ux-ico-copy"></span>
+            Copy
+          </oj-button>
+        </oj-bind-if>
+        <oj-bind-if test="[[ cell.row.status !== 'Cancelled' && cell.row.status !== 'Approved' && ($application.variables.currentRole === 'Admin' || $application.variables.currentEmail === cell.row.created_by) ]]">
+          <oj-button chroming="borderless" display="icons"
+                     on-oj-action="[[ function(){ $page.variables.pendingCancelRateCardId = cell.row.rate_card_id; $page.variables.actionCounter = ($page.variables.actionCounter || 0) + 1 } ]]">
+            <span slot="startIcon" class="oj-ux-ico-close"></span>
+            Cancel
+          </oj-button>
+        </oj-bind-if>
+      </div>
+    </template>
+  </oj-table>
+  </div></div>
+
+  <!-- Reject Dialog -->
+  <oj-dialog id="rejectDialog" dialog-title="Reject Rate Card" style="min-width:480px;" cancel-behavior="icon">
+    <div slot="body" class="oc-reject-dialog-body">
+      <oj-form-layout max-columns="1" label-edge="top">
+        <oj-text-area label-hint="Rejection Comments (required)"
+                      value="{{ $variables.rejectComments }}"
+                      placeholder="Explain why this rate card is being rejected..."
+                      rows="4"
+                      required>
+        </oj-text-area>
+      </oj-form-layout>
+    </div>
+    <div slot="footer">
+      <oj-button on-oj-action="[[ function(){ document.getElementById('rejectDialog').close() } ]]">Cancel</oj-button>
+      <oj-button chroming="danger" on-oj-action="[[$listeners.confirmReject]]">
+        Reject Rate Card
+      </oj-button>
+    </div>
+  </oj-dialog>
+
+  <!-- Close dropdowns on outside click -->
+  <script>
+    document.addEventListener('click', function() {
+      ['ddClient','ddCurrency','ddStatus','ddCreatedBy'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+      });
+    });
+  </script>
+
+</div>
